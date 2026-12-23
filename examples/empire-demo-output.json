@@ -1,0 +1,129 @@
+{
+  "from_zero": {
+    "thesis": "Serviço primeiro, produto depois (premium) + Oferta direta do zero (premium)",
+    "seal": "BRONZE",
+    "pipeline": {
+      "generated": 15,
+      "after_dedupe": 15,
+      "after_pareto": 12,
+      "judge_calls_saved": 7,
+      "saving_frac": 0.4667
+    },
+    "phases": [
+      {
+        "phase": 0,
+        "name": "prova de demanda",
+        "action": "oferta mínima + sinal real de pagamento",
+        "kill": "sem sinal pago no prazo, tese morre sem custo de produção"
+      },
+      {
+        "phase": 1,
+        "name": "primeiro caixa",
+        "action": "entregar manual para os primeiros pagantes",
+        "kill": "margem real negativa depois do custo completo"
+      },
+      {
+        "phase": 2,
+        "name": "repetição",
+        "action": "canal que repete sem depender de sorte",
+        "kill": "custo de aquisição acima da margem por cliente"
+      },
+      {
+        "phase": 3,
+        "name": "escala",
+        "action": "automatizar o que já provou, contratar o gargalo",
+        "kill": "qualidade ou caixa quebrando com volume"
+      }
+    ],
+    "honesty": "faturamento não é promessa: número aqui é hipótese rotulada até a prova de demanda pagar"
+  },
+  "business_reading": {
+    "facts": [
+      "receita 42000.00, custo total 44100.00, margem -2100.00 (-5.0%)",
+      "caixa cobre 8.6 meses no ritmo atual",
+      "canal maior app concentra 80% da receita"
+    ],
+    "hypotheses": [
+      "dependência de canal único: se ele cair, a receita cai junto",
+      "negócio queimando caixa: sem corte ou receita nova, o prazo é o runway",
+      "recompra não medida: crescimento pode ser balde furado sem ninguém ver"
+    ],
+    "recommendations": [
+      {
+        "lever": "atacar vazamento em insumos",
+        "why": "custo acima de 30% da receita: primeiro suspeito de vazamento"
+      },
+      {
+        "lever": "preço/mix: subir margem antes de volume",
+        "why": "volume com margem fina só acelera o vazamento"
+      },
+      {
+        "lever": "prova de demanda do próximo produto/serviço",
+        "why": "receita nova barata de testar vale mais que corte cego"
+      }
+    ],
+    "leaks": [
+      {
+        "where": "insumos",
+        "share_of_revenue": 0.45,
+        "value": 18900.0,
+        "read": "custo acima de 30% da receita: primeiro suspeito de vazamento"
+      },
+      {
+        "where": "produto:combo_app",
+        "share_of_revenue": 0.2857,
+        "value": 1800.0,
+        "read": "margem de produto abaixo de 20%: preço, custo ou mix errado"
+      }
+    ],
+    "margin": -2100.0,
+    "margin_frac": -0.05,
+    "runway_months": 8.57,
+    "attack_order": [
+      "atacar vazamento em insumos",
+      "preço/mix: subir margem antes de volume",
+      "prova de demanda do próximo produto/serviço"
+    ]
+  },
+  "recovery": {
+    "current_revenue": 42000.0,
+    "target_revenue": 55000,
+    "gap": 13000.0,
+    "weeks": 8,
+    "weekly_gap_to_close": 1625.0,
+    "experiments": [
+      {
+        "id": "exp-1",
+        "lever": "atacar vazamento em insumos",
+        "action": "teste barato de 7 dias com oferta real e medição diária",
+        "owner": "dono do negócio",
+        "deadline_days": 7,
+        "kill": "sem sinal mensurável em 7 dias, mata e troca a alavanca",
+        "scale": "sinal positivo com margem: dobra o esforço na semana seguinte",
+        "metric": "receita_semanal"
+      },
+      {
+        "id": "exp-2",
+        "lever": "preço/mix: subir margem antes de volume",
+        "action": "teste barato de 7 dias com oferta real e medição diária",
+        "owner": "dono do negócio",
+        "deadline_days": 14,
+        "kill": "sem sinal mensurável em 7 dias, mata e troca a alavanca",
+        "scale": "sinal positivo com margem: dobra o esforço na semana seguinte",
+        "metric": "receita_semanal"
+      },
+      {
+        "id": "exp-3",
+        "lever": "prova de demanda do próximo produto/serviço",
+        "action": "teste barato de 7 dias com oferta real e medição diária",
+        "owner": "dono do negócio",
+        "deadline_days": 21,
+        "kill": "sem sinal mensurável em 7 dias, mata e troca a alavanca",
+        "scale": "sinal positivo com margem: dobra o esforço na semana seguinte",
+        "metric": "receita_semanal"
+      }
+    ],
+    "honesty": "meta é previsão registrada, não promessa: o placar pontua contra o resultado real",
+    "prediction_registered": true
+  }
+}

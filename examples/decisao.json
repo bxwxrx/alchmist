@@ -1,0 +1,5 @@
+{"task": "Qual frente testar primeiro?",
+ "candidates": [
+  {"id": "a", "title": "Teste pequeno", "text": "30 pedidos [P], custo 200 [B], margem 60% [P]."},
+  {"id": "b", "title": "Serviço local", "text": "5 clientes [P] a 400 [B], receita 2000 [C]."},
+  {"id": "c", "title": "Esperar", "text": "Receita 0 [C], janela de 90 dias [P]."}]}

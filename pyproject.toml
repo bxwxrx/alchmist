@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alchmist"
+version = "0.2.0"
+description = "Attack/defense arena for decisions, creation and truth, with evidence seals, judge divergence and a prediction scoreboard."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+alchmist = "alchmist.cli:main"
+
+[tool.setuptools]
+packages = ["alchmist"]

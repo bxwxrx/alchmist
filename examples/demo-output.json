@@ -1,0 +1,189 @@
+{
+  "task": "Qual frente gera caixa primeiro?",
+  "mode": "explore",
+  "label": "OK",
+  "champion": {
+    "id": "b",
+    "title": "Serviço local rápido",
+    "score": 53.53,
+    "evidence": "OK",
+    "premise_frac": 0.2,
+    "divergence": {
+      "median": 53.53,
+      "spread": 4.8,
+      "fatals": [],
+      "veto": false,
+      "consensus": "forte"
+    },
+    "judges": [
+      {
+        "judge": "juiz-a",
+        "total": 53.53,
+        "fatal": "",
+        "note": "evidencia=OK"
+      },
+      {
+        "judge": "juiz-b",
+        "total": 55.93,
+        "fatal": "",
+        "note": "evidencia=OK"
+      },
+      {
+        "judge": "juiz-c",
+        "total": 51.13,
+        "fatal": "",
+        "note": "evidencia=OK"
+      }
+    ],
+    "rating": 1.0
+  },
+  "ranking": [
+    {
+      "id": "b",
+      "title": "Serviço local rápido",
+      "score": 53.53,
+      "evidence": "OK",
+      "premise_frac": 0.2,
+      "divergence": {
+        "median": 53.53,
+        "spread": 4.8,
+        "fatals": [],
+        "veto": false,
+        "consensus": "forte"
+      },
+      "judges": [
+        {
+          "judge": "juiz-a",
+          "total": 53.53,
+          "fatal": "",
+          "note": "evidencia=OK"
+        },
+        {
+          "judge": "juiz-b",
+          "total": 55.93,
+          "fatal": "",
+          "note": "evidencia=OK"
+        },
+        {
+          "judge": "juiz-c",
+          "total": 51.13,
+          "fatal": "",
+          "note": "evidencia=OK"
+        }
+      ],
+      "rating": 1.0
+    },
+    {
+      "id": "c",
+      "title": "Esperar o caixa maior",
+      "score": 50.79,
+      "evidence": "FRACO",
+      "premise_frac": 0.5,
+      "divergence": {
+        "median": 50.79,
+        "spread": 4.8,
+        "fatals": [],
+        "veto": false,
+        "consensus": "forte"
+      },
+      "judges": [
+        {
+          "judge": "juiz-a",
+          "total": 50.79,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        },
+        {
+          "judge": "juiz-b",
+          "total": 53.19,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        },
+        {
+          "judge": "juiz-c",
+          "total": 48.39,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        }
+      ],
+      "rating": 0.6
+    },
+    {
+      "id": "a",
+      "title": "Pré-venda enxuta",
+      "score": 47.28,
+      "evidence": "DADO_FALTANTE",
+      "premise_frac": 0.6667,
+      "divergence": {
+        "median": 47.28,
+        "spread": 4.8,
+        "fatals": [],
+        "veto": false,
+        "consensus": "forte"
+      },
+      "judges": [
+        {
+          "judge": "juiz-a",
+          "total": 47.28,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        },
+        {
+          "judge": "juiz-b",
+          "total": 49.68,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        },
+        {
+          "judge": "juiz-c",
+          "total": 44.88,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        }
+      ],
+      "rating": 0.6
+    }
+  ],
+  "child": {
+    "id": "filho",
+    "title": "Serviço local rápido + Esperar o caixa maior",
+    "score": 52.3,
+    "evidence": "FRACO",
+    "premise_frac": 0.2857,
+    "divergence": {
+      "median": 52.3,
+      "spread": 4.8,
+      "fatals": [],
+      "veto": false,
+      "consensus": "forte"
+    },
+    "judges": [
+      {
+        "judge": "juiz-a",
+        "total": 52.3,
+        "fatal": "",
+        "note": "evidencia=FRACO"
+      },
+      {
+        "judge": "juiz-b",
+        "total": 54.7,
+        "fatal": "",
+        "note": "evidencia=FRACO"
+      },
+      {
+        "judge": "juiz-c",
+        "total": 49.9,
+        "fatal": "",
+        "note": "evidencia=FRACO"
+      }
+    ],
+    "beats_champion": false
+  },
+  "facts": [
+    "3 candidatos, 3 juízes"
+  ],
+  "hypotheses": [
+    "placar é hipótese até o resultado real pontuar"
+  ],
+  "recommendation": "Serviço local rápido"
+}
