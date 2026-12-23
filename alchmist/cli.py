@@ -278,7 +278,10 @@ def _main_safe() -> int:
     try:
         return main()
     except FileNotFoundError as exc:
-        print(f"erro: arquivo ou pasta não encontrado: {exc.filename or exc}",
+        alvo = exc.filename or str(exc).removeprefix(
+            "nada para auditar em: ").removeprefix(
+            "origem do snapshot não é pasta: ")
+        print(f"erro: arquivo ou pasta não encontrado: {alvo}",
               file=sys.stderr)
         return 2
     except json.JSONDecodeError as exc:

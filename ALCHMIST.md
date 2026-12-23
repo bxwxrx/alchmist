@@ -138,7 +138,7 @@ Criar do zero, ler negócio e recuperar faturamento:
 python3 -m alchmist empire-demo
 ```
 
-Saída conferida nesta versão: tese vencedora com selo BRONZE; forja
+Saída conferida nesta versão: tese vencedora com selo DADO_FALTANTE (premissa rotulada, prova barata decide); forja
 com 15 variantes e economia de 46,67% das chamadas de juiz nesse
 demo; leitura de negócio fictício com margem de -5,0% e caixa para
 8,6 meses; plano de recuperação com experimentos e critério de matar.
