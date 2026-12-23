@@ -58,7 +58,7 @@ Evidência é selo, não trava. Experimento sem prova roda rotulado
 
 ## Prova medida
 
-- **69 de 69 testes verdes.**
+- **70 de 70 testes verdes.**
 - Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
@@ -75,8 +75,8 @@ Requer Python 3.10 ou mais novo.
 # Pelo GitHub (Code > Download ZIP):
 unzip alchmist-main.zip
 cd alchmist-main
-# Pelo pacote de download alchmist-0.2.2.zip:
-# unzip alchmist-0.2.2.zip && cd alchmist
+# Pelo pacote de download alchmist-0.2.3.zip:
+# unzip alchmist-0.2.3.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo
@@ -132,3 +132,6 @@ curtas: `DIVULGACAO.md`.
 
 MIT. Uso livre, inclusive comercial, sem garantia. Texto completo
 em `LICENSE`. Publicação autorizada pelo dono em 23/12/2026.
+
+
+Experimento executável exige oito campos: ação exata, dono, prazo, custo, prova barata, métrica, critério de matar e critério de escalar (`validate_experiment`). Sem isso, é ideia rotulada para explorar, não plano.

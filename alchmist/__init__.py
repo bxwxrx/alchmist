@@ -4,7 +4,13 @@ Ferramenta de decisão, criação e verdade. Licença MIT.
 """
 from .audit import audit_package, clean_metadata, inspect_metadata, scan_text
 from .core import Arena, Candidate, Judge, Verdict, run_arena
-from .empire import create_from_zero, empire_demo, read_business, recovery_plan
+from .empire import (
+    create_from_zero,
+    empire_demo,
+    read_business,
+    recovery_plan,
+    validate_experiment,
+)
 from .engine import (
     Hypothesis,
     PrivateEngine,
@@ -74,6 +80,7 @@ __all__ = [
     "snapshot",
     "spec_gate",
     "truth_report",
+    "validate_experiment",
     "verify_vault",
 ]
-__version__ = "0.2.2"
+__version__ = "0.2.3"

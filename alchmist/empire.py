@@ -176,6 +176,41 @@ def read_business(data: dict) -> dict:
             "attack_order": [l["lever"] for l in levers]}
 
 
+# --- experimento sem genérico ----------------------------------------------
+
+EXPERIMENT_FIELDS = (
+    "action", "owner", "deadline_days", "cost", "cheap_proof",
+    "metric", "kill", "scale",
+)
+
+
+def validate_experiment(experiment: dict) -> dict:
+    """Recomendação sem os oito campos é genérica e não entra como plano.
+
+    Ação exata, dono, prazo, custo, prova barata, métrica, critério de
+    matar e critério de escalar. Faltar campo não bloqueia explorar a
+    ideia rotulada; bloqueia chamá-la de plano executável.
+    """
+    missing = []
+    for field in EXPERIMENT_FIELDS:
+        value = experiment.get(field)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            missing.append(field)
+    deadline = experiment.get("deadline_days")
+    if deadline is not None and (
+            isinstance(deadline, bool)
+            or not isinstance(deadline, (int, float))
+            or not math.isfinite(deadline) or deadline <= 0):
+        missing.append("deadline_days_positive")
+    cost = experiment.get("cost")
+    if cost is not None and (
+            isinstance(cost, bool) or not isinstance(cost, (int, float))
+            or not math.isfinite(cost) or cost < 0):
+        missing.append("cost_non_negative")
+    return {"executable": not missing, "missing": sorted(set(missing)),
+            "required_fields": list(EXPERIMENT_FIELDS)}
+
+
 # --- 3. recuperação de faturamento -------------------------------------------
 
 def recovery_plan(diagnosis: dict, data: dict, target_revenue: float,
@@ -193,9 +228,12 @@ def recovery_plan(diagnosis: dict, data: dict, target_revenue: float,
             "id": f"exp-{i}", "lever": lever,
             "action": "teste barato de 7 dias com oferta real e medição diária",
             "owner": "dono do negócio", "deadline_days": 7 * i,
+            "cost": 0,
+            "cheap_proof": "oferta real com sinal de pagamento ou recusa registrada",
             "kill": "sem sinal mensurável em 7 dias, mata e troca a alavanca",
             "scale": "sinal positivo com margem: dobra o esforço na semana seguinte",
             "metric": "receita_semanal"})
+        experiments[-1]["validation"] = validate_experiment(experiments[-1])
     plan = {"current_revenue": revenue, "target_revenue": target_revenue,
             "gap": round(gap, 2), "weeks": weeks,
             "weekly_gap_to_close": round(gap / max(1, weeks), 2),

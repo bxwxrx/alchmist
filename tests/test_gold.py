@@ -196,3 +196,15 @@ def test_persuasion_truth_lock():
     assert check_copy("oferta com prova e garantia escrita")["verdict"] == "OK"
     brief = negotiation_brief("fechar fornecedor")
     assert brief["floor_hidden"] and "revelar teto de gasto" in brief["never"]
+
+
+def test_validate_experiment_eight_fields():
+    from alchmist.empire import validate_experiment
+    full = {"action": "oferta real", "owner": "dono", "deadline_days": 7,
+            "cost": 0, "cheap_proof": "pagamento ou recusa",
+            "metric": "receita", "kill": "sem sinal mata",
+            "scale": "com margem dobra"}
+    assert validate_experiment(full)["executable"] is True
+    weak = validate_experiment({"action": "divulgar mais"})
+    assert weak["executable"] is False
+    assert "cheap_proof" in weak["missing"] and "kill" in weak["missing"]

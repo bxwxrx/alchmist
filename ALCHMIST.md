@@ -108,8 +108,8 @@ funciona offline.
 # Pelo GitHub (Code > Download ZIP):
 unzip alchmist-main.zip
 cd alchmist-main
-# Pelo pacote de download alchmist-0.2.2.zip:
-# unzip alchmist-0.2.2.zip && cd alchmist
+# Pelo pacote de download alchmist-0.2.3.zip:
+# unzip alchmist-0.2.3.zip && cd alchmist
 python3 -m alchmist demo
 python3 tests/run_tests.py
 ```
@@ -210,7 +210,7 @@ determinística, modelo local ou API de quem usa. Ver `docs/PLUGINS.md`.
 
 ## Prova medida
 
-- **69 de 69 testes verdes** com `python3 tests/run_tests.py`.
+- **70 de 70 testes verdes** com `python3 tests/run_tests.py`.
 - Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
@@ -249,3 +249,6 @@ de telemetria escondida. Ver `CONTRIBUTING.md` e `docs/PLUGINS.md`.
 
 MIT. Uso livre, inclusive comercial, sem garantia. Texto completo
 em `LICENSE`. Publicação autorizada pelo dono em 23/12/2026.
+
+
+Experimento executável exige oito campos: ação exata, dono, prazo, custo, prova barata, métrica, critério de matar e critério de escalar (`validate_experiment`). Sem isso, é ideia rotulada para explorar, não plano.
