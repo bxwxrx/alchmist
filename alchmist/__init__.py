@@ -9,7 +9,9 @@ from .empire import (
     empire_demo,
     read_business,
     recovery_plan,
+    validate_demand_proof,
     validate_experiment,
+    validate_paper_report,
 )
 from .engine import (
     Hypothesis,
@@ -80,7 +82,9 @@ __all__ = [
     "snapshot",
     "spec_gate",
     "truth_report",
+    "validate_demand_proof",
     "validate_experiment",
+    "validate_paper_report",
     "verify_vault",
 ]
-__version__ = "0.2.3"
+__version__ = "0.2.4"

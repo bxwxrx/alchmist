@@ -91,8 +91,8 @@ Requer Python 3.10 ou mais novo.
 # Pelo GitHub (Code > Download ZIP):
 unzip alchmist-main.zip
 cd alchmist-main
-# Pelo pacote de download alchmist-0.2.3.zip:
-# unzip alchmist-0.2.3.zip && cd alchmist
+# Pelo pacote de download alchmist-0.2.4.zip:
+# unzip alchmist-0.2.4.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo

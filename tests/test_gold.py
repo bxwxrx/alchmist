@@ -208,3 +208,25 @@ def test_validate_experiment_eight_fields():
     weak = validate_experiment({"action": "divulgar mais"})
     assert weak["executable"] is False
     assert "cheap_proof" in weak["missing"] and "kill" in weak["missing"]
+
+
+def test_validate_paper_report_requires_label_and_benchmark():
+    from alchmist.empire import validate_paper_report
+    full = {"label": "PAPER", "execution": "simulated", "net_return": 0.7,
+            "benchmark": 0.2, "max_drawdown": -1.1, "operations": 2,
+            "period": "2026-12", "divergence_vs_benchmark": 0.5}
+    assert validate_paper_report(full)["publishable_as_proof"] is True
+    naked = dict(full, label="RESULTADO", benchmark=None)
+    out = validate_paper_report(naked)
+    assert out["publishable_as_proof"] is False
+    assert "label_must_be_PAPER" in out["missing"]
+    assert "benchmark" in out["missing"]
+
+
+def test_validate_demand_proof_opinion_is_not_proof():
+    from alchmist.empire import validate_demand_proof
+    assert validate_demand_proof({"kind": "money", "amount": 50})["is_proof"]
+    assert validate_demand_proof(
+        {"kind": "real_refusal", "detail": "não pago porque já tenho"})["is_proof"]
+    opinion = validate_demand_proof({"kind": "opinion", "detail": "achei legal"})
+    assert opinion["is_proof"] is False

@@ -211,6 +211,73 @@ def validate_experiment(experiment: dict) -> dict:
             "required_fields": list(EXPERIMENT_FIELDS)}
 
 
+PAPER_REPORT_FIELDS = (
+    "label", "execution", "net_return", "benchmark", "max_drawdown",
+    "operations", "period", "divergence_vs_benchmark",
+)
+
+
+def validate_paper_report(report: dict) -> dict:
+    """Placar de papel sem rótulo é fumaça (dossiê externo v2).
+
+    Relatório simulado só é apresentável com PAPER no cabeçalho,
+    execução declarada simulada, retorno líquido de custo, benchmark,
+    drawdown, nº de operações, período e divergência contra o
+    benchmark. Sem benchmark, divergência não existe e o relatório
+    não é publicável como prova.
+    """
+    missing = [f for f in PAPER_REPORT_FIELDS
+               if report.get(f) is None
+               or (isinstance(report.get(f), str)
+                   and not report[f].strip())]
+    if report.get("label") != "PAPER":
+        missing.append("label_must_be_PAPER")
+    if report.get("execution") != "simulated":
+        missing.append("execution_must_be_simulated")
+    for field in ("net_return", "benchmark", "max_drawdown",
+                  "divergence_vs_benchmark"):
+        value = report.get(field)
+        if value is not None and (isinstance(value, bool)
+                                  or not isinstance(value, (int, float))
+                                  or not math.isfinite(value)):
+            missing.append(f"{field}_finite_number")
+    ops = report.get("operations")
+    if ops is not None and (isinstance(ops, bool)
+                            or not isinstance(ops, int) or ops < 0):
+        missing.append("operations_non_negative_int")
+    return {"publishable_as_proof": not missing,
+            "missing": sorted(set(missing)),
+            "required_fields": list(PAPER_REPORT_FIELDS)}
+
+
+DEMAND_PROOF_KINDS = ("money", "commitment", "real_refusal")
+
+
+def validate_demand_proof(proof: dict) -> dict:
+    """Prova de demanda é dinheiro, compromisso ou recusa real.
+
+    Pesquisa de opinião, curtida e "achei interessante" não provam
+    demanda. Recusa real também é dado: o motivo literal entra no
+    registro e três recusas com o mesmo motivo reescrevem a oferta.
+    """
+    kind = proof.get("kind")
+    missing = []
+    if kind not in DEMAND_PROOF_KINDS:
+        missing.append("kind_money_commitment_or_real_refusal")
+    if kind == "money":
+        amount = proof.get("amount")
+        if (isinstance(amount, bool)
+                or not isinstance(amount, (int, float))
+                or not math.isfinite(amount) or amount <= 0):
+            missing.append("amount_positive")
+    if kind in ("commitment", "real_refusal"):
+        detail = proof.get("detail")
+        if not isinstance(detail, str) or not detail.strip():
+            missing.append("detail_literal")
+    return {"is_proof": not missing, "missing": sorted(set(missing)),
+            "accepted_kinds": list(DEMAND_PROOF_KINDS)}
+
+
 # --- 3. recuperação de faturamento -------------------------------------------
 
 def recovery_plan(diagnosis: dict, data: dict, target_revenue: float,
