@@ -27,11 +27,19 @@ class IntelFeed:
 
     def observe(self, kind: str, text: str, source: str,
                 source_content: str = "") -> dict:
+        if not isinstance(source, str) or not isinstance(text, str):
+            raise ValueError("sinal precisa de texto e fonte em texto")
         if kind not in SIGNAL_KINDS:
             raise ValueError(f"tipo de sinal desconhecido: {kind}")
         if not source.strip():
             raise ValueError("sinal sem fonte não entra como fato")
+        if not text.strip():
+            raise ValueError("sinal vazio não entra")
         seal = evidence_seal(text)["seal"]
+        if seal == "OURO" and not source_content:
+            # etiqueta [F:] escrita pelo autor não é fonte conferida:
+            # OURO só com conteúdo pinado por hash
+            seal = "PRATA"
         entry = {"kind": kind, "text": text, "source": source,
                  "ts": int(time.time()), "seal": seal}
         if source_content:
@@ -41,17 +49,22 @@ class IntelFeed:
         return entry
 
     def fresh(self, max_age_seconds: int = 7 * 86400) -> list[dict]:
+        if max_age_seconds < 0:
+            raise ValueError("idade máxima negativa não faz sentido")
         now = int(time.time())
         return [s for s in self.signals if now - s["ts"] <= max_age_seconds]
 
     def briefing(self) -> dict:
+        fresh = self.fresh()
+        stale = len(self.signals) - len(fresh)
         by_kind: dict[str, int] = {}
-        for s in self.signals:
+        for s in fresh:
             by_kind[s["kind"]] = by_kind.get(s["kind"], 0) + 1
-        return {"signals": len(self.signals), "by_kind": by_kind,
-                "facts": [s["text"] for s in self.signals
+        return {"signals": len(fresh), "stale_signals": stale,
+                "by_kind": by_kind,
+                "facts": [s["text"] for s in fresh
                           if s["seal"] in ("OURO", "PRATA")],
-                "hypotheses": [s["text"] for s in self.signals
+                "hypotheses": [s["text"] for s in fresh
                                if s["seal"] not in ("OURO", "PRATA")]}
 
 

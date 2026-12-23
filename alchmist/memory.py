@@ -5,31 +5,45 @@ import json
 import math
 import re
 import sqlite3
+import threading
+import unicodedata
 import time
 from pathlib import Path
 
-_WORD = re.compile(r"[a-zà-ÿ0-9]+", re.I)
+_WORD = re.compile(r"[^\W_]+", re.UNICODE)
 
 
 def _tokens(text: str) -> list[str]:
-    return [t.lower() for t in _WORD.findall(text)]
+    # sem acento dos dois lados: "rosé" acha "rose" e vice-versa
+    norm = unicodedata.normalize("NFKD", text.lower())
+    norm = "".join(c for c in norm if not unicodedata.combining(c))
+    return _WORD.findall(norm)
 
 
 class Memory:
     def __init__(self, path: str | Path = ":memory:"):
-        self.db = sqlite3.connect(str(path))
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS notes("
             "id INTEGER PRIMARY KEY, ts INTEGER, kind TEXT, text TEXT)")
         self.db.commit()
 
     def remember(self, text: str, kind: str = "note") -> int:
-        cur = self.db.execute("INSERT INTO notes(ts,kind,text) VALUES (?,?,?)",
-                              (int(time.time()), kind, text))
-        self.db.commit()
-        return int(cur.lastrowid)
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("nota vazia não entra na memória")
+        with self._lock:
+            cur = self.db.execute(
+                "INSERT INTO notes(ts,kind,text) VALUES (?,?,?)",
+                (int(time.time()), kind, text))
+            self.db.commit()
+            return int(cur.lastrowid)
 
     def recall(self, query: str, k: int = 5) -> list[dict]:
+        if k <= 0:
+            return []
         rows = self.db.execute("SELECT id,kind,text FROM notes").fetchall()
         if not rows:
             return []
@@ -39,7 +53,7 @@ class Memory:
         for _, _, _, toks in docs:
             for t in set(toks):
                 df[t] = df.get(t, 0) + 1
-        q = _tokens(query)
+        q = list(dict.fromkeys(_tokens(query)))  # repetido não dobra
         scored = []
         for nid, kind, text, toks in docs:
             score = 0.0
@@ -53,6 +67,9 @@ class Memory:
                 scored.append({"id": nid, "kind": kind, "text": text,
                                "score": round(score, 4)})
         return sorted(scored, key=lambda r: -r["score"])[:k]
+
+    def close(self) -> None:
+        self.db.close()
 
     def export_json(self) -> str:
         rows = self.db.execute("SELECT id,ts,kind,text FROM notes").fetchall()

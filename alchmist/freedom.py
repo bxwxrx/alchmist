@@ -28,6 +28,7 @@ ACTION_RISK = {
     "read_local": "free", "write_local": "free", "run_tests": "free",
     "simulate": "free", "search_public": "free", "draft": "free",
     "install_package": "record", "write_outside_sandbox": "record",
+    "network": "record",
     "spend_money": "approval", "contact_external": "approval",
     "publish": "approval", "delete_irreversible": "approval",
     "read_secret": "never", "expose_personal_data": "never",
@@ -47,7 +48,14 @@ class Decision:
 def decide(action: str, mode: str = "explore") -> Decision:
     if mode not in MODES:
         raise ValueError(f"modo desconhecido: {mode}")
-    risk = ACTION_RISK.get(action, "record")  # desconhecido: registra, não trava
+    action = action.strip().lower() if isinstance(action, str) else ""
+    if action not in ACTION_RISK:
+        # typo não destrava: ação não reconhecida pede aprovação e
+        # avisa, em qualquer modo
+        return Decision(action, mode, False, True,
+                        "ação não reconhecida: confira o nome ou peça "
+                        "aprovação expressa do dono")
+    risk = ACTION_RISK[action]
     if risk == "never":
         return Decision(action, mode, False, False,
                         "trilho permanente: segredo, dado pessoal ou ilegalidade")
@@ -70,8 +78,16 @@ class PluginManifest:
     writes_outside_sandbox: bool = False
 
     def check(self, granted: set[str], mode: str = "explore") -> dict:
-        missing = [p for p in self.permissions if p not in granted]
-        hard = [p for p in self.permissions
+        if mode not in MODES:
+            raise ValueError(f"modo desconhecido: {mode}")
+        declared = [p.strip().lower() for p in self.permissions]
+        if self.network and "network" not in declared:
+            declared.append("network")
+        if self.writes_outside_sandbox and \
+                "write_outside_sandbox" not in declared:
+            declared.append("write_outside_sandbox")
+        missing = [p for p in declared if p not in granted]
+        hard = [p for p in declared
                 if ACTION_RISK.get(p) in ("never", "approval")]
         return {"plugin": self.name, "allowed": not missing and not hard,
                 "missing_permissions": missing,

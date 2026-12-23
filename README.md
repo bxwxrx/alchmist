@@ -17,7 +17,11 @@ divergem na frente, recebe selo de evidência e entra num placar que
 cobra previsão contra resultado real. Não é votação disfarçada de
 inteligência. Votação esconde divergência. Aqui, divergência é dado.
 
-Python puro. Offline. Zero dependência. Sem chave. Sem GPU.
+Python puro. Núcleo offline. Zero dependência. Sem chave. Sem GPU.
+Dado público e sondagem de ativo próprio são opt-in online, fora do
+núcleo.
+
+Baixar: https://github.com/bxwxrx/alchmist (Code > Download ZIP)
 
 ## O que ele faz
 
@@ -54,8 +58,8 @@ Evidência é selo, não trava. Experimento sem prova roda rotulado
 
 ## Prova medida
 
-- **32 de 32 testes verdes.**
-- Arena com 16 candidatos e 3 juízes em cerca de **7 ms** no
+- **60 de 60 testes verdes.**
+- Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
   **83,3%** das chamadas de juiz nesse benchmark.
@@ -68,8 +72,11 @@ Evidência é selo, não trava. Experimento sem prova roda rotulado
 Requer Python 3.10 ou mais novo.
 
 ```bash
-unzip alchmist-0.2.0.zip
-cd alchmist
+# Pelo GitHub (Code > Download ZIP):
+unzip alchmist-main.zip
+cd alchmist-main
+# Pelo pacote de download alchmist-0.2.1.zip:
+# unzip alchmist-0.2.1.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo

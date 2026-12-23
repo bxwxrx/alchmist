@@ -28,7 +28,6 @@ def main():
 
     seed = Candidate("s", "Semente",
                      "Oferta margem 60% [P], teste barato [P], canal direto [B].")
-    variants = [seed] + forge_variants(seed)
     seeds = [Candidate(f"s{i}", f"Semente {i}", seed.text + f" Nicho {i} [P].")
              for i in range(8)]
     many = seeds + [v for s in seeds for v in forge_variants(s)]

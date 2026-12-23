@@ -16,11 +16,21 @@ from pathlib import Path
 _SECRET_PATTERNS = [
     ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
     ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("private_key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
-    ("bearer", re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{20,}")),
+    ("private_key", re.compile(
+        r"-----BEGIN (?:RSA |EC |OPENSSH |PGP |DSA )?PRIVATE KEY-----")),
+    ("bearer", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._\-]{20,}")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"
+                       r"\.[A-Za-z0-9_\-]{10,}\b")),
+    ("stripe_key", re.compile(r"\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}\b")),
+    ("slack_token", re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b")),
+    ("google_key", re.compile(r"\bAIza[A-Za-z0-9_\-]{30,}\b")),
+    ("basic_auth", re.compile(
+        r"(?i)Authorization:\s*Basic\s+[A-Za-z0-9+/=]{12,}")),
+    ("url_password", re.compile(
+        r"\b[a-z][a-z0-9+.-]*://[^\s:/@]+:([^\s@/]{6,})@")),
     ("generic_assignment", re.compile(
         r"(?i)\b(?:api[_-]?key|secret|token|password|senha|passwd)\b"
-        r"\s*[:=]\s*[\"']([^\"'\s]{12,})[\"']")),
+        r"\s*[:=]\s*[\"']?([^\"'\s]{12,})[\"']?")),
     ("sk_key", re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}\b")),
 ]
 _PERSONAL = [
@@ -29,9 +39,13 @@ _PERSONAL = [
     ("phone_br", re.compile(r"\b\(?\d{2}\)?\s?9\d{4}[- ]\d{4}\b")),
     ("home_path", re.compile(r"/(?:home|Users)/[\w.\-]+/")),
 ]
-_SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".alchmist"}
+_SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv",
+              ".alchmist", ".ruff_cache", ".pytest_cache"}
 _TEXT_EXT = {".py", ".md", ".txt", ".json", ".toml", ".yaml", ".yml",
-             ".cfg", ".ini", ".sh", ".js", ".ts", ".html", ".csv", ""}
+             ".cfg", ".ini", ".sh", ".js", ".ts", ".html", ".csv", "",
+             ".pem", ".key", ".env", ".xml", ".properties", ".svg"}
+_BINARY_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
+               ".zip", ".gz", ".pdf", ".mp3", ".mp4", ".woff", ".woff2"}
 
 
 def _entropy(s: str) -> float:
@@ -53,68 +67,116 @@ def scan_text(text: str, where: str = "") -> list[dict]:
                 findings.append({"kind": kind, "where": where,
                                  "line": lineno, "severity": "secret"})
         for kind, pattern in _PERSONAL:
-            # domínio de exemplo em doc/teste não é dado pessoal
-            if kind == "email" and re.search(
-                    r"@(?:[\w-]+\.)*(?:exemplo|example)\.", line):
-                continue
-            if pattern.search(line):
+            for m in pattern.finditer(line):
+                if kind == "email" and re.search(
+                        r"@(?:[\w-]+\.)*(?:exemplo|example)\.[a-z]{2,}$",
+                        m.group(0)):
+                    continue  # só o e-mail de exemplo é suprimido
                 findings.append({"kind": kind, "where": where,
                                  "line": lineno, "severity": "personal"})
+                break
     return findings
 
 
 def audit_package(root: str | Path, max_file_bytes: int = 2_000_000) -> dict:
     """Varre um diretório antes de publicar. Limpo ou lista o furo."""
     root = Path(root)
+    if not root.exists():
+        # caminho errado nunca vira "LIMPO": é erro, não aprovação
+        raise FileNotFoundError(f"nada para auditar em: {root}")
     findings: list[dict] = []
     files = 0
-    for path in sorted(root.rglob("*")):
-        if any(part in _SKIP_DIRS for part in path.parts):
+    skipped = 0
+    paths = [root] if root.is_file() else sorted(root.rglob("*"))
+    for path in paths:
+        rel_parts = path.relative_to(root).parts if not root.is_file() \
+            else (path.name,)
+        if any(part in _SKIP_DIRS for part in rel_parts):
             continue
-        if not path.is_file() or path.suffix.lower() not in _TEXT_EXT:
+        if not path.is_file() or path.is_symlink():
+            continue
+        if path.suffix.lower() in _BINARY_EXT:
+            continue
+        if path.suffix.lower() not in _TEXT_EXT and \
+                not path.name.startswith(".env"):
+            skipped += 1
             continue
         if path.stat().st_size > max_file_bytes:
+            skipped += 1
             continue
         files += 1
         text = path.read_text(encoding="utf-8", errors="ignore")
-        findings.extend(scan_text(text, str(path.relative_to(root))))
+        where = path.name if root.is_file() else str(path.relative_to(root))
+        findings.extend(scan_text(text, where))
     secrets = [f for f in findings if f["severity"] == "secret"]
     personal = [f for f in findings if f["severity"] == "personal"]
     return {"root": str(root), "files_scanned": files,
+            "files_skipped": skipped,
             "secrets": secrets, "personal": personal,
-            "clean": not secrets and not personal,
-            "verdict": "LIMPO" if not findings else "REVISAR"}
+            # arquivo pulado sem varrer nunca vira selo de limpo
+            "clean": not findings and skipped == 0,
+            "verdict": ("LIMPO" if not findings and skipped == 0
+                        else "REVISAR")}
 
 
 # --- metadado de imagem: o ouro do mat2/exiftool em stdlib ------------------
 
+def _jpeg_segments(data: bytes):
+    """(marker, início, fim) de cada segmento, pulando fill bytes FF."""
+    i = 2
+    while i + 2 <= len(data):
+        if data[i] != 0xFF:
+            return
+        j = i
+        while j < len(data) and data[j] == 0xFF:
+            j += 1
+        if j >= len(data):
+            return
+        marker = data[j]
+        if marker in (0xDA, 0xD9) or 0xD0 <= marker <= 0xD7:
+            yield marker, i, j + 1
+            return
+        if j + 3 > len(data):
+            return
+        length = struct.unpack(">H", data[j + 1:j + 3])[0]
+        if length < 2 or j + 1 + length > len(data):
+            yield marker, i, len(data)  # truncado
+            return
+        yield marker, i, j + 1 + length
+        i = j + 1 + length
+
+
+_PNG_KEEP = {"IHDR", "PLTE", "IDAT", "IEND", "tRNS"}
+
+
 def inspect_metadata(data: bytes) -> dict:
     """Detecta metadado em JPEG/PNG sem biblioteca externa."""
     found = []
-    if data[:2] == b"\xff\xd8":  # JPEG: segmentos APPn e COM
-        i = 2
-        while i + 4 <= len(data) and data[i] == 0xFF:
-            marker = data[i + 1]
-            if marker in (0xDA, 0xD9):  # SOS/EOI: imagem começou
+    if data[:2] == b"\xff\xd8":
+        for marker, start, end in _jpeg_segments(data):
+            if marker in (0xDA, 0xD9):
                 break
-            length = struct.unpack(">H", data[i + 2:i + 4])[0]
-            segment = data[i + 4:i + 2 + length]
-            if marker == 0xE1 and segment.startswith(b"Exif"):
+            segment = data[start:end]
+            if marker == 0xE1 and b"Exif" in segment[:16]:
                 found.append("exif")
                 if b"GPS" in segment or b"\x88\x25" in segment:
                     found.append("gps_possible")
-            elif marker == 0xE1 and b"xmp" in segment[:40].lower():
+            elif marker == 0xE1 and b"xmp" in segment[:60].lower():
                 found.append("xmp")
             elif marker == 0xED:
                 found.append("photoshop_iptc")
             elif marker == 0xFE:
                 found.append("comment")
-            i += 2 + length
+            elif 0xE0 <= marker <= 0xEF and marker not in (0xE0, 0xEE):
+                found.append("app_segment")
         return {"format": "jpeg", "metadata": sorted(set(found))}
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         i = 8
         while i + 12 <= len(data):
             length = struct.unpack(">I", data[i:i + 4])[0]
+            if i + 12 + length > len(data):
+                found.append("truncated_chunk")
+                break
             ctype = data[i + 4:i + 8].decode("latin1")
             if ctype in ("tEXt", "iTXt", "zTXt"):
                 found.append("text_chunk")
@@ -122,6 +184,8 @@ def inspect_metadata(data: bytes) -> dict:
                 found.append("exif")
             elif ctype == "tIME":
                 found.append("timestamp")
+            elif ctype not in _PNG_KEEP:
+                found.append("ancillary_chunk")
             i += 12 + length
             if ctype == "IEND":
                 break
@@ -130,31 +194,36 @@ def inspect_metadata(data: bytes) -> dict:
 
 
 def clean_metadata(data: bytes) -> bytes:
-    """Remove metadado de JPEG/PNG mantendo a imagem. Stdlib puro."""
+    """Remove metadado de JPEG/PNG mantendo a imagem. Stdlib puro.
+
+    Formato desconhecido volta inalterado — quem chama precisa olhar
+    inspect_metadata antes de declarar limpo (a CLI avisa e não grava).
+    """
     if data[:2] == b"\xff\xd8":
         out = bytearray(data[:2])
-        i = 2
-        while i + 4 <= len(data) and data[i] == 0xFF:
-            marker = data[i + 1]
+        for marker, start, end in _jpeg_segments(data):
             if marker == 0xDA:  # SOS: resto é imagem, copia inteiro
-                out += data[i:]
+                out += data[start:]
                 return bytes(out)
-            length = struct.unpack(">H", data[i + 2:i + 4])[0]
-            segment = data[i:i + 2 + length]
-            # mantém APP0 (JFIF) e tabelas; fora APP1/APP13/COM
-            if marker not in (0xE1, 0xED, 0xFE):
-                out += segment
-            i += 2 + length
-        out += data[i:]
+            if marker == 0xD9:
+                out += data[start:end]
+                return bytes(out)
+            # mantém APP0 (JFIF), APP14 (Adobe) e tabelas;
+            # fora todo outro APPn e COM, onde metadado mora
+            if marker == 0xFE or (0xE0 <= marker <= 0xEF
+                                  and marker not in (0xE0, 0xEE)):
+                continue
+            out += data[start:end]
         return bytes(out)
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         out = bytearray(data[:8])
         i = 8
-        drop = {"tEXt", "iTXt", "zTXt", "eXIf", "tIME"}
         while i + 12 <= len(data):
             length = struct.unpack(">I", data[i:i + 4])[0]
+            if i + 12 + length > len(data):
+                break  # chunk truncado não entra no arquivo limpo
             ctype = data[i + 4:i + 8].decode("latin1")
-            if ctype not in drop:
+            if ctype in _PNG_KEEP:
                 out += data[i:i + 12 + length]
             i += 12 + length
             if ctype == "IEND":

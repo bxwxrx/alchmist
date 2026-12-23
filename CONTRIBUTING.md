@@ -1,6 +1,6 @@
 # Contribuir
 
-O Alchmist foi feito para ser elevado. Se tu constrói, entra com prova.
+O Alchmist foi feito para ser elevado. Se tu constróis, entra com prova.
 
 ## Jeitos de elevar
 - **Juiz novo**: callable `(Candidate, ctx) -> Verdict`. Modelo local, regra, API sua.

@@ -13,18 +13,35 @@ from __future__ import annotations
 
 import re
 
-_NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?\s*(?:%|R\$|US\$|x|dias?|h|kg|g|mb|gb)?", re.I)
-_TAG = re.compile(r"\[(F:[^\]]+|B|C|P\d*)\]")
+_NUMBER = re.compile(
+    r"(?<![\w.])-?\d{1,3}(?:\.\d{3})+(?:,\d+)?"
+    r"|(?<![\w.])-?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?"
+    r"\s*(?:%|R\$|US\$|x|dias?|h|kg|g|mb|gb)?", re.IGNORECASE)
+_TAG = re.compile(r"\[(F:[^\]]+|B|C|P\d*)\]", re.IGNORECASE)
 
 
 def classify_numbers(text: str) -> list[dict]:
     """Cada número do texto com a etiqueta que o acompanha (ou None)."""
     out = []
-    for m in _NUMBER.finditer(text):
-        window = text[m.end():m.end() + 24]
+    # número dentro de etiqueta ([F:relatorio 2026]) não é afirmação;
+    # ano solto também não é número decisivo
+    tag_spans = [(t.start(), t.end()) for t in _TAG.finditer(text)]
+    matches = [m for m in _NUMBER.finditer(text)
+               if not any(a <= m.start() < b for a, b in tag_spans)
+               and not re.fullmatch(r"(?:19|20)\d{2}", m.group(0).strip())]
+    for i, m in enumerate(matches):
+        # a etiqueta precisa vir antes do próximo número: número sem
+        # etiqueta não rouba a etiqueta do vizinho
+        stop = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        window = text[m.end():min(m.end() + 24, stop)]
+        window = re.split(r"[.;\n]", window)[0]  # outra oração não vale
         tag = _TAG.search(window)
+        if tag is None:  # etiqueta antes: "[C] receita 2000"
+            before = text[max(0, m.start() - 24):m.start()]
+            found = list(_TAG.finditer(re.split(r"[.;\n]", before)[-1]))
+            tag = found[-1] if found else None
         out.append({"value": m.group(0).strip(),
-                    "tag": tag.group(1) if tag else None,
+                    "tag": (tag.group(1).upper() if tag else None),
                     "pos": m.start()})
     return out
 
@@ -81,7 +98,10 @@ def spec_gate(spec_text: str) -> dict:
     low = spec_text.lower()
     present, missing = [], []
     for field, needles in _SPEC_FIELDS.items():
-        (present if any(n in low for n in needles) else missing).append(field)
+        # palavra inteira: "metade" não é "meta", "dentro" solto não basta
+        found = any(re.search(r"(?<![a-zà-ÿ])" + re.escape(n) +
+                              r"s?(?![a-zà-ÿ])", low) for n in needles)
+        (present if found else missing).append(field)
     # critério mensurável precisa de número ou comparação explícita
     if "criterio_mensuravel" in present and not re.search(r"\d|>|<|≥|≤", spec_text):
         present.remove("criterio_mensuravel")

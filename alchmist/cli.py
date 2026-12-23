@@ -17,20 +17,20 @@ import json
 import sys
 from pathlib import Path
 
+from .audit import audit_package, clean_metadata, inspect_metadata
 from .core import Arena, Candidate
+from .empire import empire_demo
+from .engine import engine_status
 from .evidence import spec_gate
 from .freedom import decide
+from .guard import TargetRefused, check_target, probe_own_asset
+from .intel import IntelFeed, generate_strategies
 from .ledger import Ledger
 from .pack import pack_context
-from .safety import check_command
-from .guard import check_target, probe_own_asset, TargetRefused
-from .audit import audit_package, clean_metadata, inspect_metadata
-from .empire import empire_demo
-from .truth import truth_report
-from .vault import snapshot, restore, verify_vault
-from .intel import IntelFeed, generate_strategies
 from .persuasion import METHODS, check_copy
-from .engine import engine_status
+from .safety import check_command
+from .truth import truth_report
+from .vault import restore, snapshot
 
 DEMO = [
     Candidate("a", "Pré-venda enxuta",
@@ -45,20 +45,66 @@ DEMO = [
 ]
 
 
+def _emit(args, out: dict, summary: str = "") -> None:
+    """Resumo humano primeiro; JSON completo logo abaixo.
+
+    Com --json, só JSON puro, para script e pipe.
+    """
+    if summary and not getattr(args, "json", False):
+        print(summary)
+        print("--- detalhe completo em JSON ---")
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+def _arena_summary(out: dict) -> str:
+    champ = out.get("champion") or {}
+    div = champ.get("divergence", {})
+    linhas = [
+        f"Campeão: {champ.get('title', 'sem candidato')} "
+        f"(score {champ.get('score', '-')}, evidência "
+        f"{champ.get('evidence', '-')}, consenso {div.get('consensus', '-')}, "
+        f"spread {div.get('spread', '-')})",
+        f"Selo da arena: {out.get('label', '-')} — "
+        f"{out.get('recommendation', '')}",
+    ]
+    if out.get("child"):
+        linhas.append(
+            "Filho campeão×vice: "
+            + ("venceu o pai" if out["child"].get("beats_champion")
+               else "não venceu o pai"))
+    return "\n".join(linhas)
+
+
 def _ledger(args) -> Ledger:
-    return Ledger(args.ledger)
+    return Ledger(args.ledger or ".alchmist/ledger.jsonl")
+
+
+def _demo_ledger(args):
+    """Demo não polui o placar real: só grava se o dono apontar o ledger."""
+    return Ledger(args.ledger) if args.ledger else None
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="alchmist",
         description="Alchmist: arena de decisão, criação e verdade. "
-                    "Liberdade máxima; trava só no passo sem volta.")
-    p.add_argument("--ledger", default=".alchmist/ledger.jsonl",
+                    "Liberdade máxima; trava só no passo sem volta.",
+        epilog="Exemplos: alchmist demo | alchmist run examples/decisao.json "
+               "| alchmist spec examples/spec.md | alchmist scoreboard. "
+               "Código de saída 2 = veredito negativo ou erro de uso.")
+    p.add_argument("--ledger", default=None,
                    help="arquivo do registro e do placar")
+    from . import __version__
+    p.add_argument("--version", action="version",
+                   version=f"alchmist {__version__}")
+    p.add_argument("--json", action="store_true",
+                   help="só JSON puro, sem resumo humano (para script)")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("demo", help="rodar a arena de demonstração")
-    r = sub.add_parser("run", help="disputar candidatos de um JSON"); r.add_argument("file")
+    r = sub.add_parser("run", help="disputar candidatos de um JSON")
+    r.add_argument("file", help='JSON {"task": "...", "candidates": '
+                                '[{"id","title","text"}]} — ver '
+                                'examples/decisao.json')
     r.add_argument("--mode", default="explore",
                    choices=["explore", "build", "execute"])
     s = sub.add_parser("spec", help="revisar especificação antes de codar"); s.add_argument("file")
@@ -74,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("scoreboard", help="mostrar o placar contra baseline")
     ck = sub.add_parser("check", help="checar comando antes de executar"); ck.add_argument("command")
     md = sub.add_parser("mode", help="decidir liberdade ou trava de uma ação"); md.add_argument("action")
-    md.add_argument("--mode", default="explore")
+    md.add_argument("--mode", default="explore",
+                    choices=["explore", "build", "execute"])
     gd = sub.add_parser("guard", help="só mira ativo autorizado"); gd.add_argument("target")
     gd.add_argument("--allow", action="append", required=True)
     gd.add_argument("--probe", action="store_true")
@@ -95,21 +142,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "demo":
         out = Arena("Qual frente gera caixa primeiro?",
-                    ledger=_ledger(args)).run(
+                    ledger=_demo_ledger(args)).run(
             DEMO,
             attacker=lambda foe, c, ctx: f"{foe.id} ataca {c.id}: premissa frágil",
             defender=lambda c, foe, ctx: f"{c.id} defende: teste pequeno e reversível",
             recombine=lambda a, b: Candidate(
                 "filho", f"{a.title} + {b.title}",
                 a.text + " " + b.text + " Combinado com teste reversível."))
-        print(json.dumps(out, ensure_ascii=False, indent=2))
+        _emit(args, out, _arena_summary(out))
     elif args.cmd == "run":
         data = json.loads(Path(args.file).read_text(encoding="utf-8"))
         cands = [Candidate(c["id"], c["title"], c["text"],
                            c.get("decision", "")) for c in data["candidates"]]
         out = Arena(data["task"], ledger=_ledger(args),
                     mode=args.mode).run(cands)
-        print(json.dumps(out, ensure_ascii=False, indent=2))
+        _emit(args, out, _arena_summary(out))
     elif args.cmd == "spec":
         print(json.dumps(spec_gate(Path(args.file).read_text(encoding="utf-8")),
                          ensure_ascii=False, indent=2))
@@ -124,12 +171,22 @@ def main(argv: list[str] | None = None) -> int:
             ensure_ascii=False))
     elif args.cmd == "resolve":
         led = _ledger(args)
+        antes = led.scoreboard()["scored"]
         led.resolve(args.arena, args.metric, args.actual)
-        print(json.dumps(led.scoreboard(), ensure_ascii=False, indent=2))
+        board = led.scoreboard()
+        if board["scored"] == antes:
+            print("aviso: nenhuma previsão aberta com essa arena/métrica; "
+                  "nada foi pontuado", file=sys.stderr)
+        _emit(args, board,
+              f"Placar: {board['scored']} pontuada(s), veredito "
+              f"{board['verdict']}")
     elif args.cmd == "scoreboard":
         led = _ledger(args)
-        print(json.dumps({**led.scoreboard(), "chain": led.verify()},
-                         ensure_ascii=False, indent=2))
+        board = {**led.scoreboard(), "chain": led.verify()}
+        _emit(args, board,
+              f"Placar: {board['scored']} previsão(ões) pontuada(s), "
+              f"{board['wins_vs_baseline']} acima do baseline — "
+              f"veredito {board['verdict']}")
     elif args.cmd == "check":
         out = check_command(args.command)
         print(json.dumps(out, ensure_ascii=False))
@@ -154,18 +211,31 @@ def main(argv: list[str] | None = None) -> int:
         cleaned = clean_metadata(data)
         if args.write:
             Path(args.file).write_bytes(cleaned)
-        print(json.dumps({"before": before,
-                          "after": inspect_metadata(cleaned),
-                          "bytes_before": len(data),
-                          "bytes_after": len(cleaned),
-                          "written": args.write}, ensure_ascii=False))
+        result = {"before": before,
+                  "after": inspect_metadata(cleaned),
+                  "bytes_before": len(data),
+                  "bytes_after": len(cleaned),
+                  "written": args.write}
+        if before["format"] == "unknown":
+            result["warning"] = ("formato não reconhecido (só JPEG/PNG): "
+                                 "nada foi limpo")
+        print(json.dumps(result, ensure_ascii=False))
     elif args.cmd == "truth":
         print(json.dumps(truth_report(
             Path(args.file).read_text(encoding="utf-8")),
             ensure_ascii=False, indent=2))
     elif args.cmd == "empire-demo":
-        print(json.dumps(empire_demo(ledger=_ledger(args)),
-                         ensure_ascii=False, indent=2))
+        out = empire_demo(ledger=_demo_ledger(args))
+        diag = out["business_reading"]
+        _emit(args, out,
+              f"Tese do zero: {out['from_zero']['thesis']} "
+              f"(selo {out['from_zero']['seal']})\n"
+              f"Negócio lido: margem {diag['margin']:.2f} "
+              f"({diag['margin_frac']:.1%}), "
+              f"{len(diag['leaks'])} vazamento(s) nomeado(s)\n"
+              f"Recuperação: meta {out['recovery']['target_revenue']:.2f} "
+              f"em {out['recovery']['weeks']} semanas — meta é previsão "
+              f"registrada, não promessa")
     elif args.cmd == "intel-demo":
         feed = IntelFeed()
         feed.observe("demanda", "busca pelo serviço subiu 30% [F:exemplo]",
@@ -174,12 +244,16 @@ def main(argv: list[str] | None = None) -> int:
         feed.observe("preco", "concorrente cobra 199 [F:catalogo-publico]",
                      source="catálogo público")
         out = generate_strategies(feed, "primeiros 20 clientes pagantes",
-                                  ledger=_ledger(args))
-        print(json.dumps({"champion": out["champion"],
-                          "briefing": out["briefing"],
-                          "pipeline": out["pipeline"],
-                          "honesty": out["honesty"]},
-                         ensure_ascii=False, indent=2))
+                                  ledger=_demo_ledger(args))
+        _emit(args, {"champion": out["champion"],
+                     "briefing": out["briefing"],
+                     "pipeline": out["pipeline"],
+                     "honesty": out["honesty"]},
+              f"Estratégia campeã: {out['champion']}\n"
+              f"Sinais estudados: {out['briefing']['signals']} "
+              f"({len(out['briefing']['facts'])} fato(s), "
+              f"{len(out['briefing']['hypotheses'])} hipótese(s))\n"
+              f"{out['honesty']}")
     elif args.cmd == "engine-status":
         print(json.dumps(engine_status(), ensure_ascii=False, indent=2))
     elif args.cmd == "methods":
@@ -200,5 +274,21 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _main_safe() -> int:
+    try:
+        return main()
+    except FileNotFoundError as exc:
+        print(f"erro: arquivo ou pasta não encontrado: {exc.filename or exc}",
+              file=sys.stderr)
+        return 2
+    except json.JSONDecodeError as exc:
+        print(f"erro: JSON inválido ({exc.msg}, linha {exc.lineno})",
+              file=sys.stderr)
+        return 2
+    except (ValueError, KeyError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_main_safe())

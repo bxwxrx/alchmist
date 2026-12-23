@@ -14,10 +14,11 @@ Três capacidades, sem slogan e sem promessa:
 """
 from __future__ import annotations
 
+import math
+
 from .core import Arena, Candidate
 from .forge import forge_pipeline, forge_variants
 from .truth import evidence_seal
-
 
 # --- 1. criação do zero -----------------------------------------------------
 
@@ -25,8 +26,10 @@ def _thesis_candidates(obs: dict) -> list[Candidate]:
     pain = obs.get("pain", "dor não nomeada")
     who = obs.get("who", "cliente não nomeado")
     resources = obs.get("resources", [])
+    if isinstance(resources, str):
+        resources = [resources]
     price = obs.get("price_hypothesis")
-    price_txt = (f"Preço hipótese {price} [P]." if price
+    price_txt = (f"Preço hipótese {price} [P]." if price is not None
                  else "Preço ainda sem hipótese [P].")
     base = (f"Dor: {pain}. Cliente: {who}. {price_txt} "
             f"Recursos na mão: {', '.join(resources) or 'nenhum declarado'} [B]. "
@@ -69,8 +72,9 @@ def create_from_zero(observation: dict, ledger=None) -> dict:
         "arena": result,
         "thesis": champ["title"] if champ else None,
         "seal": evidence_seal(
-            next((c.text for c in pipe["finalists"]
-                  if champ and c.id == champ["id"]), ""))["seal"],
+            (champ or {}).get("text") or next(
+                (c.text for c in pipe["finalists"]
+                 if champ and c.id == champ["id"]), ""))["seal"],
         "phases": [
             {"phase": 0, "name": "prova de demanda",
              "action": "oferta mínima + sinal real de pagamento",
@@ -95,12 +99,20 @@ def create_from_zero(observation: dict, ledger=None) -> dict:
 def read_business(data: dict) -> dict:
     """Diagnóstico completo: fato, hipótese e recomendação separados."""
     revenue = float(data.get("revenue", 0))
+    if not math.isfinite(revenue):
+        raise ValueError("receita não finita não é leitura de negócio")
+    if revenue < 0:
+        raise ValueError("receita negativa não é leitura de negócio")
     costs = data.get("costs", {})           # nome -> valor mensal
+    if any(float(v) < 0 for v in costs.values()):
+        raise ValueError("custo negativo não entra: confira os números")
     total_cost = sum(float(v) for v in costs.values())
     margin = revenue - total_cost
     margin_frac = margin / revenue if revenue else 0.0
     cash = float(data.get("cash", 0))
-    runway = cash / abs(margin) if margin < 0 else None
+    if not math.isfinite(cash) or not math.isfinite(total_cost):
+        raise ValueError("número não finito na leitura do negócio")
+    runway = cash / abs(margin) if margin < 0 and cash > 0 else None
     channels = data.get("channels", {})     # canal -> receita
     products = data.get("products", {})     # produto -> {revenue, cost}
     facts, hypotheses, leaks = [], [], []
@@ -109,11 +121,15 @@ def read_business(data: dict) -> dict:
                  f"margem {margin:.2f} ({margin_frac:.1%})")
     if runway is not None:
         facts.append(f"caixa cobre {runway:.1f} meses no ritmo atual")
+    if cash < 0:
+        facts.append(f"caixa negativo em {cash:.2f}: já está no vermelho")
     for name, value in sorted(costs.items(), key=lambda kv: -float(kv[1])):
         share = float(value) / revenue if revenue else 0
         if share > 0.30:
+            # value = sangramento mensal acima do teto saudável,
+            # comparável entre custo e produto
             leaks.append({"where": name, "share_of_revenue": round(share, 4),
-                          "value": float(value),
+                          "value": round(float(value) - 0.30 * revenue, 2),
                           "read": "custo acima de 30% da receita: "
                                   "primeiro suspeito de vazamento"})
     for name, p in products.items():
@@ -122,7 +138,7 @@ def read_business(data: dict) -> dict:
             leaks.append({"where": f"produto:{name}",
                           "share_of_revenue": round(pr / revenue, 4)
                           if revenue else 0,
-                          "value": pr - pc,
+                          "value": round(0.20 * pr - (pr - pc), 2),
                           "read": "margem de produto abaixo de 20%: "
                                   "preço, custo ou mix errado"})
     if channels and revenue:
@@ -130,13 +146,16 @@ def read_business(data: dict) -> dict:
         concentration = float(top[1]) / revenue
         facts.append(f"canal maior {top[0]} concentra {concentration:.0%} "
                      f"da receita")
+        if concentration > 1.0:
+            hypotheses.append("canal maior que a receita total: "
+                              "número inconsistente, conferir a fonte")
         if concentration > 0.70:
             hypotheses.append("dependência de canal único: se ele cair, "
                               "a receita cai junto")
     if margin < 0:
         hypotheses.append("negócio queimando caixa: sem corte ou receita "
                           "nova, o prazo é o runway")
-    if not data.get("repeat_rate"):
+    if data.get("repeat_rate") is None:
         hypotheses.append("recompra não medida: crescimento pode ser "
                           "balde furado sem ninguém ver")
 
@@ -162,6 +181,10 @@ def read_business(data: dict) -> dict:
 def recovery_plan(diagnosis: dict, data: dict, target_revenue: float,
                   weeks: int = 8, ledger=None) -> dict:
     """Plano de recuperação mensurável, com previsão para o placar."""
+    if weeks <= 0:
+        raise ValueError("prazo de recuperação precisa ser positivo")
+    if target_revenue < 0:
+        raise ValueError("meta de receita negativa não faz sentido")
     revenue = float(data.get("revenue", 0))
     gap = target_revenue - revenue
     experiments = []

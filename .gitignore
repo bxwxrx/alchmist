@@ -2,3 +2,10 @@ __pycache__/
 *.pyc
 .alchmist/
 *.jsonl
+build/
+dist/
+*.egg-info/
+.venv/
+.DS_Store
+.ruff_cache/
+.pytest_cache/

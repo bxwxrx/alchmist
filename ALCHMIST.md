@@ -18,7 +18,7 @@ entra na arena: é atacada, defende, passa por juízes que divergem na
 frente, recebe selo de evidência e entra num placar que cobra previsão
 contra resultado real.
 
-Não é vários modelos votando. Votação esconde divergência. Aqui,
+Não são vários modelos votando. Votação esconde divergência. Aqui,
 divergência é dado.
 
 ## Para quem
@@ -105,8 +105,11 @@ Requer Python 3.10 ou mais novo. Zero dependência, sem chave, sem GPU,
 funciona offline.
 
 ```bash
-unzip alchmist-0.2.0.zip
-cd alchmist
+# Pelo GitHub (Code > Download ZIP):
+unzip alchmist-main.zip
+cd alchmist-main
+# Pelo pacote de download alchmist-0.2.1.zip:
+# unzip alchmist-0.2.1.zip && cd alchmist
 python3 -m alchmist demo
 python3 tests/run_tests.py
 ```
@@ -161,8 +164,8 @@ Defesa e verdade:
 ```bash
 python3 -m alchmist guard loja.exemplo.com.br --allow '*.exemplo.com.br'
 python3 -m alchmist audit .
-python3 -m alchmist clean-meta foto.jpg
-python3 -m alchmist truth documento.md
+python3 -m alchmist clean-meta assets/logo.png  # troque pela sua foto
+python3 -m alchmist truth examples/spec.md  # troque pelo seu documento
 python3 -m alchmist check "rm -rf /"
 python3 -m alchmist mode spend_money
 ```
@@ -199,6 +202,7 @@ print(out["champion"], out["label"])
 | `intel.py` | estudo contínuo de mercado e estratégias disputadas |
 | `persuasion.py` | persuasão lícita com trava de verdade |
 | `publicdata.py` | dado público brasileiro com cache e allowlist |
+| `engine.py` | interface de motor privado opcional, resumo redigido |
 | `cli.py` | linha de comando |
 
 Juiz, atacante, defensor e recombinador são plugáveis: regra
@@ -206,8 +210,8 @@ determinística, modelo local ou API de quem usa. Ver `docs/PLUGINS.md`.
 
 ## Prova medida
 
-- **32 de 32 testes verdes** com `python3 tests/run_tests.py`.
-- Arena com 16 candidatos e 3 juízes em cerca de **7 ms** no
+- **60 de 60 testes verdes** com `python3 tests/run_tests.py`.
+- Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
   **83,3%** das chamadas de juiz nesse benchmark.

@@ -4,10 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alchmist"
-version = "0.2.0"
-description = "Attack/defense arena for decisions, creation and truth, with evidence seals, judge divergence and a prediction scoreboard."
+version = "0.2.1"
+description = "Arena de ataque e defesa para decisões que valem dinheiro, tempo e reputação: evidência com selo, divergência explícita e placar contra resultado real."
+readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Bruno Weyllon Rodrigues" }]
+keywords = ["decision-making", "ai-agents", "evidence", "business",
+            "strategy", "market-intelligence", "offline", "brasil"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/bxwxrx/alchmist"
+Repository = "https://github.com/bxwxrx/alchmist"
 
 [project.scripts]
 alchmist = "alchmist.cli:main"

@@ -7,11 +7,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_alchmist as t
-import test_gold as g
+import test_audit_fixes as f
 import test_engine as e
+import test_gold as g
 
 passed = failed = 0
-for name, fn in sorted({**vars(t), **vars(g), **vars(e)}.items()):
+for name, fn in sorted({**vars(t), **vars(g), **vars(e), **vars(f)}.items()):
     if not name.startswith("test_") or not callable(fn):
         continue
     try:

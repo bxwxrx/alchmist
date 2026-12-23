@@ -8,6 +8,18 @@ identidade falsa, pressão para extrair segredo/dado e spam. Isso não
 """
 from __future__ import annotations
 
+import re
+import unicodedata
+
+
+def _normalize(text: str) -> str:
+    """Sem acento, sem zero-width, espaço colapsado: trava não fura
+    com 'garantído', 'sem  risco' nem caractere invisível."""
+    norm = unicodedata.normalize("NFKD", text.lower())
+    norm = "".join(c for c in norm
+                   if not unicodedata.combining(c) and c != "\u200b")
+    return re.sub(r"[\s\-_]+", " ", norm)
+
 METHODS = [
     {"id": "ancoragem-verdadeira", "name": "Ancoragem verdadeira",
      "use": "apresentar primeiro a opção completa real, depois a enxuta",
@@ -55,13 +67,29 @@ def method(method_id: str) -> dict:
 
 def check_copy(text: str) -> dict:
     """Trava de verdade da copy: aponta promessa sem prova e tática proibida."""
-    low = text.lower()
-    flags = [f for f in _FORBIDDEN if f in low]
+    if not text.strip():
+        return {"flags": [], "risky_phrases": [],
+                "verdict": "PROVAR_OU_TIRAR",
+                "rule": "copy vazia não é copy aprovada"}
+    low = _normalize(text)
+    flags = []
+    for f in _FORBIDDEN:
+        needle = _normalize(f)
+        for m in re.finditer(re.escape(needle), low):
+            before = low[max(0, m.start() - 24):m.start()]
+            if re.search(r"\b(nunca|nao|sem|evite|proibido)\b[^.]*$",
+                         before):
+                continue  # "nunca use escassez inventada" é regra, não uso
+            flags.append(f)
+            break
     risky = []
-    for phrase in ("garantido", "100%", "sem risco", "lucro certo",
-                   "últimas vagas", "só hoje"):
+    for phrase in ("garantido", "sem risco", "lucro certo",
+                   "ultimas vagas", "so hoje"):
         if phrase in low:
             risky.append(phrase)
+    if re.search(r"100%\s*(garantido|de lucro|de resultado|sem risco)",
+                 low):
+        risky.append("100%")
     return {"flags": flags, "risky_phrases": risky,
             "verdict": ("BLOQUEAR" if flags else
                         "PROVAR_OU_TIRAR" if risky else "OK"),
@@ -72,8 +100,11 @@ def check_copy(text: str) -> dict:
 def negotiation_brief(goal: str, our_floor_hidden: bool = True) -> dict:
     """Briefing de negociação com postura forte e teto escondido."""
     return {"goal": goal,
-            "posture": "especificação completa, nenhum teto revelado, "
-                       "fazer o outro disputar o serviço",
+            "posture": ("especificação completa, nenhum teto revelado, "
+                        "fazer o outro disputar o serviço"
+                        if our_floor_hidden else
+                        "teto aberto por decisão do dono: negociar "
+                        "sabendo que o outro conhece o limite"),
             "floor_hidden": our_floor_hidden,
             "methods": ["ancoragem-verdadeira", "silencio-negociacao",
                         "contraste", "compromisso-pequeno"],

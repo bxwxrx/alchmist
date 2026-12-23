@@ -1,7 +1,7 @@
 {
   "from_zero": {
     "thesis": "Serviço primeiro, produto depois (premium) + Oferta direta do zero (premium)",
-    "seal": "BRONZE",
+    "seal": "HIPOTESE",
     "pipeline": {
       "generated": 15,
       "after_dedupe": 15,
@@ -123,7 +123,6 @@
         "metric": "receita_semanal"
       }
     ],
-    "honesty": "meta é previsão registrada, não promessa: o placar pontua contra o resultado real",
-    "prediction_registered": true
+    "honesty": "meta é previsão registrada, não promessa: o placar pontua contra o resultado real"
   }
 }

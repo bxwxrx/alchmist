@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
+import re
 import time
 from pathlib import Path
 
@@ -22,12 +22,19 @@ def _sha(data: bytes) -> str:
 
 def snapshot(source: str | Path, vault: str | Path) -> dict:
     source, vault = Path(source), Path(vault)
+    if not source.is_dir():
+        raise FileNotFoundError(f"origem do snapshot não é pasta: {source}")
+    if vault.resolve() == source.resolve() or \
+            source.resolve() in vault.resolve().parents:
+        raise ValueError("cofre dentro da origem: snapshot comeria a si mesmo")
     objects = vault / "objects"
     objects.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, dict] = {}
     stored = deduped = total_bytes = 0
     for path in sorted(source.rglob("*")):
-        if any(part in _SKIP for part in path.parts) or not path.is_file():
+        rel_parts = path.relative_to(source).parts
+        if any(part in _SKIP for part in rel_parts) or not path.is_file() \
+                or path.is_symlink():
             continue
         data = path.read_bytes()
         digest = _sha(data)
@@ -35,7 +42,7 @@ def snapshot(source: str | Path, vault: str | Path) -> dict:
         manifest[rel] = {"sha256": digest, "bytes": len(data)}
         total_bytes += len(data)
         obj = objects / digest[:2] / digest
-        if obj.exists():
+        if obj.exists() and _sha(obj.read_bytes()) == digest:
             deduped += 1
         else:
             obj.parent.mkdir(parents=True, exist_ok=True)
@@ -53,25 +60,49 @@ def snapshot(source: str | Path, vault: str | Path) -> dict:
 
 def restore(vault: str | Path, snap_id: str, dest: str | Path) -> dict:
     vault, dest = Path(vault), Path(dest)
+    if not re.fullmatch(r"[0-9a-f]{16}", snap_id or ""):
+        raise ValueError(f"id de snapshot inválido: {snap_id!r}")
+    dest_resolved = dest.resolve()
     snap = json.loads((vault / f"snapshot-{snap_id}.json")
                       .read_text(encoding="utf-8"))
-    restored = verified = 0
+    # verifica tudo antes de gravar o primeiro arquivo: restore
+    # parcial com objeto corrompido no meio não acontece
+    staged = []
     for rel, meta in snap["files"].items():
+        if rel in (".", "") or Path(rel).is_absolute():
+            raise ValueError(f"caminho inválido no manifesto: {rel}")
+        if not re.fullmatch(r"[0-9a-f]{64}", meta.get("sha256", "")):
+            raise ValueError(f"manifesto com hash inválido: {rel}")
+        target_check = (dest_resolved / rel).resolve()
+        if dest_resolved not in target_check.parents:
+            raise ValueError(f"caminho fora do destino no manifesto: {rel}")
         obj = vault / "objects" / meta["sha256"][:2] / meta["sha256"]
         data = obj.read_bytes()
         if _sha(data) != meta["sha256"]:
             raise ValueError(f"objeto corrompido no cofre: {rel}")
-        verified += 1
+        staged.append((rel, data))
+    for rel, data in staged:
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        restored += 1
-    return {"snapshot": snap_id, "restored": restored, "verified": verified}
+    return {"snapshot": snap_id, "restored": len(staged),
+            "verified": len(staged)}
+
 
 
 def verify_vault(vault: str | Path) -> dict:
     vault = Path(vault)
-    objects = list((vault / "objects").rglob("*"))
-    files = [o for o in objects if o.is_file()]
+    if not (vault / "objects").is_dir():
+        raise FileNotFoundError(f"cofre não encontrado: {vault}")
+    files = [o for o in (vault / "objects").rglob("*") if o.is_file()]
     bad = [o.name for o in files if _sha(o.read_bytes()) != o.name]
-    return {"objects": len(files), "corrupted": bad, "ok": not bad}
+    # manifesto conferido contra objetos: objeto apagado denuncia
+    missing = []
+    for manifest in vault.glob("snapshot-*.json"):
+        snap = json.loads(manifest.read_text(encoding="utf-8"))
+        for rel, meta in snap.get("files", {}).items():
+            obj = vault / "objects" / meta["sha256"][:2] / meta["sha256"]
+            if not obj.is_file():
+                missing.append(rel)
+    return {"objects": len(files), "corrupted": bad, "missing": missing,
+            "ok": not bad and not missing}

@@ -29,11 +29,13 @@ def evidence_seal(text: str) -> dict:
     by = gate["by_tag"]
     total = max(1, gate["numbers"])
     fact_frac = (by.get("F", 0) + by.get("C", 0)) / total
-    if gate["verdict"] == "DADO_FALTANTE":
+    if gate["numbers"] == 0:
+        seal = "HIPOTESE"  # sem número, não há evidência para selar
+    elif gate["verdict"] == "DADO_FALTANTE":
         seal = "DADO_FALTANTE"
     elif fact_frac >= 0.75 and not gate["untagged"]:
         seal = "OURO"
-    elif fact_frac >= 0.5:
+    elif fact_frac >= 0.5 and gate["premise_frac"] < 0.5:
         seal = "PRATA"
     elif gate["premise_frac"] <= 0.5:
         seal = "BRONZE"
@@ -54,16 +56,30 @@ class SourceRegistry:
         self.path = Path(path) if path else None
         self.sources: dict[str, dict] = {}
         if self.path and self.path.exists():
-            self.sources = json.loads(self.path.read_text(encoding="utf-8"))
+            try:
+                loaded = json.loads(self.path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"registro de fontes corrompido: {self.path}") from exc
+            if not isinstance(loaded, dict):
+                raise ValueError(f"registro de fontes inválido: {self.path}")
+            self.sources = loaded
 
     def _save(self) -> None:
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self.sources, ensure_ascii=False,
-                                            indent=2), encoding="utf-8")
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.sources, ensure_ascii=False,
+                                      indent=2), encoding="utf-8")
+            tmp.replace(self.path)  # escrita atômica
 
     def pin(self, source_id: str, content: str, origin: str = "") -> dict:
         digest = hashlib.sha256(content.encode()).hexdigest()
+        existing = self.sources.get(source_id)
+        if existing and existing["sha256"] != digest:
+            raise ValueError(
+                f"fonte {source_id!r} já pinada com outro conteúdo: "
+                "use um id novo para a versão nova")
         entry = {"id": source_id, "sha256": digest, "origin": origin,
                  "pinned_at": int(time.time()), "bytes": len(content.encode())}
         self.sources[source_id] = entry
@@ -83,7 +99,7 @@ class SourceRegistry:
 
 _CLAIM = re.compile(
     r"(?P<metric>[a-zà-ÿ][a-zà-ÿ ]{2,30}?)\s*(?:de|=|:|é)\s*"
-    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>%|R\$|US\$|x|dias?|h|kg)?", re.I)
+    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>%|R\$|US\$|x|dias?|h|kg)?", re.IGNORECASE)
 
 
 def find_contradictions(text: str) -> list[dict]:
@@ -91,8 +107,11 @@ def find_contradictions(text: str) -> list[dict]:
     seen: dict[str, set[str]] = {}
     for m in _CLAIM.finditer(text):
         metric = re.sub(r"\s+", " ", m.group("metric").strip().lower())
+        metric = re.sub(r"^(?:a|o|as|os|um|uma)\s+", "", metric)
         key = metric + "|" + (m.group("unit") or "")
-        seen.setdefault(key, set()).add(m.group("value").replace(",", "."))
+        numero = float(m.group("value").replace(",", "."))
+        seen.setdefault(key, set()).add(
+            str(int(numero)) if numero == int(numero) else str(numero))
     return [{"metric": k.split("|")[0], "unit": k.split("|")[1],
              "values": sorted(v)} for k, v in seen.items() if len(v) > 1]
 

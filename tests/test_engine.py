@@ -4,8 +4,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from alchmist.engine import (Hypothesis, engine_status,
-                             load_private_engine, redact_summary)
+from alchmist.engine import (
+    Hypothesis,
+    engine_status,
+    load_private_engine,
+    redact_summary,
+)
 
 
 def test_hypothesis_validates_and_hashes():

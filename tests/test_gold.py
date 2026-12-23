@@ -45,7 +45,7 @@ def test_guard_probe_local_server():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         out = probe_own_asset(f"http://127.0.0.1:{server.server_port}/",
-                              ["127.0.0.1"])
+                              [f"127.0.0.1:{server.server_port}"])
         assert out["status"] == 200
         assert "x-content-type-options" in out["security_headers_present"]
         assert "content-security-policy" in out["security_headers_missing"]

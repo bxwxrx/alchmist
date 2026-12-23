@@ -13,7 +13,7 @@ import re
 from .core import Candidate
 from .evidence import evidence_gate
 
-_WORD = re.compile(r"[a-zà-ÿ0-9]+", re.I)
+_WORD = re.compile(r"[a-zà-ÿ0-9]+", re.IGNORECASE)
 
 
 def _tokens(text: str) -> set[str]:
@@ -22,6 +22,8 @@ def _tokens(text: str) -> set[str]:
 
 def similarity(a: str, b: str) -> float:
     ta, tb = _tokens(a), _tokens(b)
+    if not ta and not tb:
+        return 1.0
     if not ta or not tb:
         return 0.0
     return len(ta & tb) / len(ta | tb)
@@ -29,6 +31,8 @@ def similarity(a: str, b: str) -> float:
 
 def dedupe(candidates: list[Candidate], threshold: float = 0.93) -> list[Candidate]:
     """Remove quase-duplicado mantendo o primeiro. Ordem estável."""
+    if not 0 <= threshold <= 1:
+        raise ValueError(f"threshold fora de 0..1: {threshold}")
     kept: list[Candidate] = []
     for c in candidates:
         if all(similarity(c.text, k.text) < threshold for k in kept):
@@ -49,6 +53,9 @@ def cheap_features(c: Candidate) -> dict:
 
 def pareto_prune(candidates: list[Candidate]) -> list[Candidate]:
     """Fora quem é dominado em TODAS as frentes por outro candidato."""
+    ids = [c.id for c in candidates]
+    if len(set(ids)) != len(ids):
+        raise ValueError("candidatos com id duplicado: id precisa ser único")
     feats = {c.id: cheap_features(c) for c in candidates}
     kept = []
     for c in candidates:
@@ -82,14 +89,27 @@ _MUTATIONS = [
 
 def forge_variants(seed: Candidate, angles: list[str] | None = None) -> list[Candidate]:
     """Variantes determinísticas da semente, uma por ângulo de ataque."""
+    if angles is not None:
+        known = {m[0] for m in _MUTATIONS}
+        unknown = [a for a in angles if a not in known]
+        if unknown:
+            raise ValueError(f"ângulo desconhecido: {unknown} "
+                             f"(conhecidos: {sorted(known)})")
     chosen = _MUTATIONS if angles is None else [
         m for m in _MUTATIONS if m[0] in angles]
     return [Candidate(f"{seed.id}-{name}", f"{seed.title} ({name})",
-                      seed.text + suffix) for name, suffix in chosen]
+                      seed.text + suffix, seed.decision,
+                      list(seed.attacks), list(seed.defenses))
+            for name, suffix in chosen]
 
 
 def forge_pipeline(candidates: list[Candidate], judge_budget: int = 12) -> dict:
     """Gerar -> deduplicar -> podar -> entregar só quem merece juiz."""
+    if judge_budget < 0:
+        raise ValueError("judge_budget não pode ser negativo")
+    ids = [c.id for c in candidates]
+    if len(set(ids)) != len(ids):
+        raise ValueError("candidatos com id duplicado: id precisa ser único")
     before = len(candidates)
     deduped = dedupe(candidates)
     pruned = pareto_prune(deduped)

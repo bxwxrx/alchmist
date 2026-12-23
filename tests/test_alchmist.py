@@ -4,8 +4,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from alchmist import (Candidate, Ledger, Memory, check_command,
-                        evidence_gate, pack_context, run_arena, spec_gate)
+from alchmist import (
+    Candidate,
+    Ledger,
+    Memory,
+    check_command,
+    evidence_gate,
+    pack_context,
+    run_arena,
+    spec_gate,
+)
 from alchmist.core import Verdict, divergence, heuristic_judge
 from alchmist.freedom import PluginManifest, decide
 
@@ -53,7 +61,7 @@ def test_ledger_tamper_detected(tmp_path):
 
 def test_scoreboard_vs_baseline(tmp_path):
     led = Ledger(tmp_path / "l.jsonl")
-    led.predict("d", "vendas", 120, 80, "2027-01-01")
+    led.predict("d", "vendas", 120, 80, "2020-01-01")
     led.resolve("d", "vendas", 131)
     board = led.scoreboard()
     assert board["scored"] == 1 and board["wins_vs_baseline"] == 1

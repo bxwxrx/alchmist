@@ -12,10 +12,11 @@ Diferente de torneio comum:
 """
 from __future__ import annotations
 
+import math
 import statistics
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Callable
 
 from .evidence import evidence_gate
 from .ledger import Ledger
@@ -43,8 +44,14 @@ class Verdict:
 
     @property
     def total(self) -> float:
-        return round(sum(self.scores.get(k, 0) * w for k, w in RUBRIC.items())
-                     * 10, 2)
+        total = 0.0
+        for k, w in RUBRIC.items():
+            v = self.scores.get(k, 0)
+            if not math.isfinite(v) or not 0 <= v <= 10:
+                raise ValueError(
+                    f"score fora de 0..10 em {k}: {v} (juiz {self.judge})")
+            total += v * w
+        return round(total * 10, 2)
 
 
 # Um juiz é qualquer callable: (candidato, contexto) -> Verdict.
@@ -56,6 +63,8 @@ Fighter = Callable[[Candidate, Candidate, dict], str]
 
 def heuristic_judge(name: str = "heuristica", bias: float = 0.0) -> Judge:
     """Juiz determinístico offline, para rodar sem chave e para testes."""
+    if not math.isfinite(bias):
+        raise ValueError(f"bias não finito: {bias}")
     def judge(c: Candidate, ctx: dict) -> Verdict:
         gate = evidence_gate(c.text)
         base = 5.0 + min(2.0, len(c.text) / 600) + bias
@@ -79,12 +88,16 @@ def divergence(verdicts: list[Verdict]) -> dict:
     return {"median": statistics.median(totals) if totals else 0.0,
             "spread": spread, "fatals": fatals,
             "veto": bool(fatals),
-            "consensus": ("forte" if spread <= 5 and not fatals else
+            "consensus": ("sem-juiz" if not totals else
+                          "forte" if spread <= 5 and not fatals else
                           "fraco" if spread <= 15 else "divergente")}
 
 
 def _panel(c: Candidate, judges: list[Judge], ctx: dict) -> dict:
     verdicts = [j(c, ctx) for j in judges]
+    for v in verdicts:
+        if not math.isfinite(v.total):
+            raise ValueError(f"juiz {v.judge} devolveu score não finito")
     div = divergence(verdicts)
     gate = evidence_gate(c.text)
     score = div["median"]
@@ -100,8 +113,9 @@ def _panel(c: Candidate, judges: list[Judge], ctx: dict) -> dict:
 def bradley_terry(wins: dict[str, float], games: dict[str, int],
                   iters: int = 100) -> dict[str, float]:
     ids = list(games)
+    if not ids:
+        return {}
     rating = {i: 1.0 for i in ids}
-    pairs = [(a, b) for a in ids for b in ids if a < b]
     for _ in range(iters):
         new = {}
         for i in ids:
@@ -117,6 +131,10 @@ class Arena:
     def __init__(self, task: str, judges: list[Judge] | None = None,
                  ledger: Ledger | None = None, mode: str = "explore"):
         self.task = task
+        if judges is not None and not judges:
+            raise ValueError("arena sem juiz não julga: passe ao menos um")
+        if mode not in ("explore", "build", "execute"):
+            raise ValueError(f"modo desconhecido: {mode}")
         self.judges = judges or [heuristic_judge("juiz-a"),
                                  heuristic_judge("juiz-b", 0.3),
                                  heuristic_judge("juiz-c", -0.3)]
@@ -129,8 +147,16 @@ class Arena:
             recombine: Callable[[Candidate, Candidate], Candidate] | None = None,
             workers: int = 4) -> dict:
         ctx = {"task": self.task, "mode": self.mode}
+        # cópia: rodar a arena não muta o candidato do chamador
+        candidates = [Candidate(c.id, c.title, c.text, c.decision,
+                                list(c.attacks), list(c.defenses))
+                      for c in candidates]
+        ids = [c.id for c in candidates]
+        if len(set(ids)) != len(ids):
+            raise ValueError("candidatos com id duplicado: id precisa ser único")
         # 1) ataque e defesa cruzados: cada um enfrenta o vizinho
-        if attacker or defender:
+        #    (candidato único não ataca a si mesmo)
+        if (attacker or defender) and len(candidates) > 1:
             for i, c in enumerate(candidates):
                 foe = candidates[(i + 1) % len(candidates)]
                 if attacker:
@@ -143,8 +169,13 @@ class Arena:
                                     candidates))
         results.sort(key=lambda r: (-r["score"], r["id"]))
         # 3) rating sobre o confronto implícito do placar
-        wins = {r["id"]: float(len(results) - i - 1)
-                for i, r in enumerate(results)}
+        # empate divide o ponto: mesmo score, mesmo rating
+        wins = {}
+        for r in results:
+            wins[r["id"]] = sum(
+                1.0 if r["score"] > o["score"] else
+                0.5 if r["score"] == o["score"] else 0.0
+                for o in results if o["id"] != r["id"])
         games = {r["id"]: max(1, len(results) - 1) for r in results}
         rating = bradley_terry(wins, games)
         for r in results:
@@ -156,19 +187,24 @@ class Arena:
             by_id = {c.id: c for c in candidates}
             kid = recombine(by_id[results[0]["id"]], by_id[results[1]["id"]])
             kid_panel = _panel(kid, self.judges, ctx)
-            child = {**kid_panel,
+            child = {**kid_panel, "text": kid.text,
                      "beats_champion": kid_panel["score"] > champ["score"]}
             if child["beats_champion"]:
-                champ = {**kid_panel, "rating": None}
+                champ = {**kid_panel, "text": kid.text, "rating": None}
+                results = [champ] + results
         # 5) saída honesta
         label = "OK"
-        if champ and champ["evidence"] == "DADO_FALTANTE":
+        if champ and champ["divergence"]["veto"]:
+            label = "VETADO"  # campeão com ataque fatal não é recomendação
+        elif champ and champ["evidence"] == "DADO_FALTANTE":
             label = "DADO_FALTANTE"  # rotula, não bloqueia exploração
         out = {"task": self.task, "mode": self.mode, "label": label,
                "champion": champ, "ranking": results, "child": child,
                "facts": [f"{len(candidates)} candidatos, {len(self.judges)} juízes"],
                "hypotheses": ["placar é hipótese até o resultado real pontuar"],
-               "recommendation": (champ["title"] if champ else "sem candidato")}
+               "recommendation": (champ["title"] if champ and label != "VETADO"
+                                  else "nenhum: campeão vetado, corrigir antes"
+                                  if champ else "sem candidato")}
         if self.ledger:
             self.ledger.append("arena_run", {
                 "task": self.task, "label": label,

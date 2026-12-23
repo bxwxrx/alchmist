@@ -1,10 +1,10 @@
 # Alchmist — texto de lançamento
 
-![Alchmist Corporation](assets/logo.png)
+![Alchmist Corporation](assets/logo.svg)
 
-Logo oficial: `assets/logo.png` (claro), `assets/logo-dark.png` (escuro), `assets/social-preview.png` (1280×640).
+Logo oficial: `assets/logo.svg` (claro) e `assets/logo-dark.svg` (escuro) no repo; PNGs e prévia social no pacote de download.
 
-Pronto para aprovar e publicar. Nada foi postado ainda.
+Publicado em https://github.com/bxwxrx/alchmist — divulgação social aguardando a palavra do dono.
 
 ## Texto teto para publicar
 
@@ -72,8 +72,8 @@ ilegalidade e destruição irreversível.
 
 ### Prova medida
 
-- **32 de 32 testes verdes.**
-- Arena com 16 candidatos e 3 juízes em cerca de **7 ms** no
+- **60 de 60 testes verdes.**
+- Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
   **83,3%** das chamadas de juiz nesse benchmark.
@@ -88,8 +88,11 @@ Python puro. Offline. Zero dependência. Sem chave. Sem GPU.
 Requer Python 3.10 ou mais novo.
 
 ```bash
-unzip alchmist-0.2.0.zip
-cd alchmist
+# Pelo GitHub (Code > Download ZIP):
+unzip alchmist-main.zip
+cd alchmist-main
+# Pelo pacote de download alchmist-0.2.1.zip:
+# unzip alchmist-0.2.1.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo
@@ -112,7 +115,7 @@ sem ele.
 
 ### Para quem constrói
 
-Juiz, atacante, defensor e recombinador são plugáveis. Se tu é dev,
+Juiz, atacante, defensor e recombinador são plugáveis. Se tu és dev,
 não fica só olhando: traz um juiz melhor, um ataque mais afiado, uma
 métrica mais honesta ou uma integração nova e eleva o Alchmist
 comigo.
@@ -142,7 +145,7 @@ recuperação de faturamento e estuda mercado com fonte, data e selo.
 Sem promessa. Sem número inventado. Hipótese rotulada, prova barata,
 critério de matar.
 
-Python puro. Offline. Zero dependência. 32 de 32 testes verdes.
+Python puro. Offline. Zero dependência. 60 de 60 testes verdes.
 
 Liberdade máxima pra explorar. Trava só no passo sem volta.
 
@@ -166,8 +169,8 @@ lê uma empresa inteira com fato, hipótese e recomendação separados,
 monta recuperação de faturamento com experimentos mensuráveis e
 estuda mercado com sinal datado e selado.
 
-Prova medida: 32 de 32 testes verdes; arena com 16 candidatos e 3
-juízes em cerca de 7 ms no benchmark incluído; forja de criação
+Prova medida: 60 de 60 testes verdes; arena com 16 candidatos e 3
+juízes em menos de 10 ms no benchmark incluído; forja de criação
 economizando 83,3% das chamadas de juiz nesse benchmark.
 
 Python puro, offline, zero dependência. Juiz, atacante, defensor e
@@ -215,8 +218,7 @@ Sem promessa. Sem número inventado. Só verdade com prova.
 
 - Sem promessa de faturamento, renda ou resultado garantido.
 - Sem escassez inventada, prova fabricada ou print falso.
-- Número citado é o medido: 32/32 testes, arena 16×3 em cerca de
-  7 ms e forja economizando 83,3% das chamadas de juiz no benchmark
+- Número citado é o medido: 60/60 testes, arena 16×3 em menos de
+  menos de 10 ms e forja economizando 83,3% das chamadas de juiz no benchmark
   incluído.
-- Não chamar de open source enquanto a licença não for aplicada. A
-  recomendação documentada é MIT; a decisão segue com o dono.
+- Open source MIT, licença aplicada na publicação autorizada pelo dono.

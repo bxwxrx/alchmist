@@ -6,7 +6,7 @@ sensível de um motor privado mora neste pacote. Quem tiver um motor
 próprio aponta ``ALCHMIST_PRIVATE_ENGINE`` para um arquivo Python
 fora do pacote, com uma classe ``Engine`` ou uma função
 ``create_engine()`` implementando ``submit_hypothesis`` e
-``status_summary``. Sem a variável, o Alchmist roda completa sozinha.
+``status_summary``. Sem a variável, o Alchmist roda completo sozinho.
 """
 from __future__ import annotations
 
@@ -50,14 +50,14 @@ class Hypothesis:
     ts: int = field(default_factory=lambda: int(time.time()))
 
     def __post_init__(self) -> None:
-        if not self.text.strip():
+        if not isinstance(self.text, str) or not self.text.strip():
             raise ValueError("hipótese vazia não entra")
         if self.seal not in SEALS:
             raise ValueError(f"selo desconhecido: {self.seal}")
 
     @property
     def id(self) -> str:
-        raw = f"{self.origin}|{self.seal}|{self.text}".encode()
+        raw = f"{self.origin}|{self.seal}|{self.source}|{self.text}".encode()
         return hashlib.sha256(raw).hexdigest()[:16]
 
     def to_dict(self) -> dict:
@@ -73,13 +73,36 @@ class PrivateEngine(Protocol):
     def status_summary(self) -> dict: ...
 
 
+_SAFE_MODES = frozenset({"shadow", "live", "off", "unknown"})
+
+
+def _safe_value(key: str, value):
+    """Valor que atravessa a fronteira é número, booleano ou rótulo curto
+    conhecido. Texto livre do motor privado não vaza pela chave certa."""
+    if key == "mode":
+        return value if isinstance(value, str) and value in _SAFE_MODES \
+            else "unknown"
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, (int, float)):
+        return value if value == value and abs(value) != float("inf") \
+            else None
+    if isinstance(value, str) and len(value) <= 32 and \
+            all(c.isalnum() or c in "_-.:/+" for c in value):
+        return value
+    return None
+
+
 def redact_summary(summary: dict) -> dict:
-    """Fronteira de saída: allowlist de chaves, recursiva nas vias."""
-    out = {k: v for k, v in summary.items() if k in SUMMARY_KEYS}
-    if isinstance(out.get("lanes"), list):
+    """Fronteira de saída: allowlist de chaves e de valores, recursiva."""
+    out = {k: _safe_value(k, v) for k, v in summary.items()
+           if k in SUMMARY_KEYS and k != "lanes"}
+    lanes = summary.get("lanes")
+    if isinstance(lanes, list):
         out["lanes"] = [
-            {k: v for k, v in lane.items() if k in _LANE_KEYS}
-            for lane in out["lanes"] if isinstance(lane, dict)
+            {k: _safe_value(k, v) for k, v in lane.items()
+             if k in _LANE_KEYS}
+            for lane in lanes if isinstance(lane, dict)
         ]
     return out
 
@@ -102,9 +125,17 @@ def load_private_engine(env_var: str = "ALCHMIST_PRIVATE_ENGINE"):
         raise ImportError(f"não consegui carregar o motor privado: {path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if Path(__file__).resolve().parent in path.resolve().parents:
+        raise ValueError("motor privado fica fora do pacote público")
     factory = getattr(module, "create_engine", None)
-    engine = factory() if callable(factory) else module.Engine()
-    if not isinstance(engine, PrivateEngine):
+    if callable(factory):
+        engine = factory()
+    elif hasattr(module, "Engine"):
+        engine = module.Engine()
+    else:
+        raise TypeError("motor privado precisa de Engine ou create_engine()")
+    if not (callable(getattr(engine, "submit_hypothesis", None))
+            and callable(getattr(engine, "status_summary", None))):
         raise TypeError(
             "motor privado precisa de submit_hypothesis e status_summary")
     return engine
@@ -117,5 +148,7 @@ def engine_status(engine=None) -> dict:
     if engine is None:
         return {"configured": False,
                 "note": "motor privado opcional não configurado; "
-                        "o Alchmist público roda completa sem ele"}
-    return {"configured": True, **redact_summary(engine.status_summary())}
+                        "o Alchmist público roda completo sem ele"}
+    summary = redact_summary(engine.status_summary())
+    summary.pop("configured", None)  # quem configura é a fronteira
+    return {"configured": True, **summary}
