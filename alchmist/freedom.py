@@ -20,6 +20,7 @@ O que NUNCA se remove, em nenhum modo:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 
 MODES = ("explore", "build", "execute")
 
@@ -50,11 +51,23 @@ def decide(action: str, mode: str = "explore") -> Decision:
         raise ValueError(f"modo desconhecido: {mode}")
     action = action.strip().lower() if isinstance(action, str) else ""
     if action not in ACTION_RISK:
-        # typo não destrava: ação não reconhecida pede aprovação e
-        # avisa, em qualquer modo
-        return Decision(action, mode, False, True,
-                        "ação não reconhecida: confira o nome ou peça "
-                        "aprovação expressa do dono")
+        # Ação nova de verdade não é barrada por não estar numa lista:
+        # explorar/testar pequeno é o padrão. Só o quase-erro de uma
+        # ação dura (spend_monei) continua pedindo aprovação, para typo
+        # não virar bypass de dinheiro/contato/segredo.
+        hard = [a for a, r in ACTION_RISK.items()
+                if r in ("approval", "never")]
+        if get_close_matches(action, hard, n=1, cutoff=0.72):
+            return Decision(action, mode, False, True,
+                            "parece erro de digitação de ação dura: "
+                            "confirme o nome ou peça aprovação do dono")
+        if mode == "execute":
+            return Decision(action, mode, False, True,
+                            "ação nova em execute: aprovação no passo "
+                            "que pode ser irreversível")
+        return Decision(action, mode, True, False,
+                        "ação nova permitida em exploração, rotulada "
+                        "e registrada; evidência é selo, não trava")
     risk = ACTION_RISK[action]
     if risk == "never":
         return Decision(action, mode, False, False,
@@ -86,10 +99,21 @@ class PluginManifest:
         if self.writes_outside_sandbox and \
                 "write_outside_sandbox" not in declared:
             declared.append("write_outside_sandbox")
-        missing = [p for p in declared if p not in granted]
-        hard = [p for p in declared
-                if ACTION_RISK.get(p) in ("never", "approval")]
-        return {"plugin": self.name, "allowed": not missing and not hard,
-                "missing_permissions": missing,
-                "needs_owner_approval": hard,
+        # Manifesto é opt-in: permissão livre ou com registro declarada
+        # já nasce concedida. Só passo irreversível pede palavra do
+        # dono, e se ele concedeu, entra. Trilho permanente nunca.
+        never = [p for p in declared if ACTION_RISK.get(p) == "never"]
+        approval = [p for p in declared
+                    if ACTION_RISK.get(p) == "approval"
+                    and p not in granted]
+        unknown = [p for p in declared if p not in ACTION_RISK]
+        return {"plugin": self.name,
+                "allowed": not never and not approval,
+                "missing_permissions": approval,
+                "needs_owner_approval": approval,
+                "never_permissions": never,
+                "unknown_permissions": unknown,
+                "auto_granted": [p for p in declared
+                                 if ACTION_RISK.get(p) in
+                                 ("free", "record")],
                 "mode": mode}

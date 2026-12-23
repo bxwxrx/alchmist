@@ -10,13 +10,20 @@ publicação, segredo, dado pessoal ou ilegalidade.
 - **execute**: aprovação só no passo irreversível; o resto flui.
 
 ## Evidência é selo, não trava
-Experimento sem prova roda rotulado `DADO_FALTANTE`. O selo rebaixa a
-confiança e o placar cobra depois; a exploração não para.
+Experimento sem prova roda rotulado `DADO_FALTANTE`. O selo classifica
+a confiança e o placar cobra depois; a exploração não para e o score
+não é punido por falta de prova. Ação nova, ângulo novo, tipo de
+sinal novo e critério novo de juiz entram rotulados: lista conhecida
+é ponto de partida, não teto. Ataque fatal genérico de um juiz rotula
+`RISCO_FATAL` e manda testar pequeno; só fatal de lei, segredo ou
+dado pessoal veta recomendação. Sem orçamento explícito, todos os
+candidatos não dominados vão ao juiz.
 
 ## Plugins opt-in
-Plugin declara permissões no manifesto (`PluginManifest`). Quem usa
-concede por permissão. Permissão de trilho permanente nunca é concedida
-por manifesto.
+Plugin declara permissões no manifesto (`PluginManifest`). Permissão
+livre ou com registro declarada já nasce concedida; passo irreversível
+entra quando o dono concede. Permissão de trilho permanente nunca é
+concedida por manifesto.
 
 ## O que nunca se remove, e por quê
 - **Segredo/credencial**: vazou, não volta.

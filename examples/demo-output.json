@@ -3,13 +3,13 @@
   "mode": "explore",
   "label": "OK",
   "champion": {
-    "id": "b",
-    "title": "Serviço local rápido",
-    "score": 53.53,
-    "evidence": "OK",
-    "premise_frac": 0.2,
+    "id": "filho",
+    "title": "Pré-venda enxuta + Serviço local rápido",
+    "score": 55.04,
+    "evidence": "FRACO",
+    "premise_frac": 0.4286,
     "divergence": {
-      "median": 53.53,
+      "median": 55.04,
       "spread": 4.8,
       "fatals": [],
       "veto": false,
@@ -18,34 +18,35 @@
     "judges": [
       {
         "judge": "juiz-a",
-        "total": 53.53,
+        "total": 55.04,
         "fatal": "",
-        "note": "evidencia=OK"
+        "note": "evidencia=FRACO"
       },
       {
         "judge": "juiz-b",
-        "total": 55.93,
+        "total": 57.44,
         "fatal": "",
-        "note": "evidencia=OK"
+        "note": "evidencia=FRACO"
       },
       {
         "judge": "juiz-c",
-        "total": 51.13,
+        "total": 52.64,
         "fatal": "",
-        "note": "evidencia=OK"
+        "note": "evidencia=FRACO"
       }
     ],
-    "rating": 1.0
+    "text": "Testar demanda com 30 pedidos [P] antes de produzir. Custo de teste 200 [B]. Margem alvo 60% [P]. Fechar 5 clientes [P] a 400 [B] no mês. Entrega em 7 dias [C]. Receita 2000 [C] com custo 300 [B]. Combinado com teste reversível.",
+    "beats_champion": true
   },
   "ranking": [
     {
-      "id": "b",
-      "title": "Serviço local rápido",
-      "score": 53.53,
-      "evidence": "OK",
-      "premise_frac": 0.2,
+      "id": "filho",
+      "title": "Pré-venda enxuta + Serviço local rápido",
+      "score": 55.04,
+      "evidence": "FRACO",
+      "premise_frac": 0.4286,
       "divergence": {
-        "median": 53.53,
+        "median": 55.04,
         "spread": 4.8,
         "fatals": [],
         "veto": false,
@@ -54,19 +55,90 @@
       "judges": [
         {
           "judge": "juiz-a",
-          "total": 53.53,
+          "total": 55.04,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        },
+        {
+          "judge": "juiz-b",
+          "total": 57.44,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        },
+        {
+          "judge": "juiz-c",
+          "total": 52.64,
+          "fatal": "",
+          "note": "evidencia=FRACO"
+        }
+      ],
+      "text": "Testar demanda com 30 pedidos [P] antes de produzir. Custo de teste 200 [B]. Margem alvo 60% [P]. Fechar 5 clientes [P] a 400 [B] no mês. Entrega em 7 dias [C]. Receita 2000 [C] com custo 300 [B]. Combinado com teste reversível.",
+      "beats_champion": true
+    },
+    {
+      "id": "a",
+      "title": "Pré-venda enxuta",
+      "score": 53.78,
+      "evidence": "DADO_FALTANTE",
+      "premise_frac": 0.6667,
+      "divergence": {
+        "median": 53.78,
+        "spread": 4.8,
+        "fatals": [],
+        "veto": false,
+        "consensus": "forte"
+      },
+      "judges": [
+        {
+          "judge": "juiz-a",
+          "total": 53.78,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        },
+        {
+          "judge": "juiz-b",
+          "total": 56.18,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        },
+        {
+          "judge": "juiz-c",
+          "total": 51.38,
+          "fatal": "",
+          "note": "evidencia=DADO_FALTANTE"
+        }
+      ],
+      "rating": 1.0
+    },
+    {
+      "id": "b",
+      "title": "Serviço local rápido",
+      "score": 53.78,
+      "evidence": "OK",
+      "premise_frac": 0.25,
+      "divergence": {
+        "median": 53.78,
+        "spread": 4.8,
+        "fatals": [],
+        "veto": false,
+        "consensus": "forte"
+      },
+      "judges": [
+        {
+          "judge": "juiz-a",
+          "total": 53.78,
           "fatal": "",
           "note": "evidencia=OK"
         },
         {
           "judge": "juiz-b",
-          "total": 55.93,
+          "total": 56.18,
           "fatal": "",
           "note": "evidencia=OK"
         },
         {
           "judge": "juiz-c",
-          "total": 51.13,
+          "total": 51.38,
           "fatal": "",
           "note": "evidencia=OK"
         }
@@ -76,11 +148,11 @@
     {
       "id": "c",
       "title": "Esperar o caixa maior",
-      "score": 50.79,
+      "score": 53.54,
       "evidence": "FRACO",
       "premise_frac": 0.5,
       "divergence": {
-        "median": 50.79,
+        "median": 53.54,
         "spread": 4.8,
         "fatals": [],
         "veto": false,
@@ -89,69 +161,34 @@
       "judges": [
         {
           "judge": "juiz-a",
-          "total": 50.79,
+          "total": 53.54,
           "fatal": "",
           "note": "evidencia=FRACO"
         },
         {
           "judge": "juiz-b",
-          "total": 53.19,
+          "total": 55.94,
           "fatal": "",
           "note": "evidencia=FRACO"
         },
         {
           "judge": "juiz-c",
-          "total": 48.39,
+          "total": 51.14,
           "fatal": "",
           "note": "evidencia=FRACO"
         }
       ],
-      "rating": 0.6
-    },
-    {
-      "id": "a",
-      "title": "Pré-venda enxuta",
-      "score": 47.28,
-      "evidence": "DADO_FALTANTE",
-      "premise_frac": 0.6667,
-      "divergence": {
-        "median": 47.28,
-        "spread": 4.8,
-        "fatals": [],
-        "veto": false,
-        "consensus": "forte"
-      },
-      "judges": [
-        {
-          "judge": "juiz-a",
-          "total": 47.28,
-          "fatal": "",
-          "note": "evidencia=DADO_FALTANTE"
-        },
-        {
-          "judge": "juiz-b",
-          "total": 49.68,
-          "fatal": "",
-          "note": "evidencia=DADO_FALTANTE"
-        },
-        {
-          "judge": "juiz-c",
-          "total": 44.88,
-          "fatal": "",
-          "note": "evidencia=DADO_FALTANTE"
-        }
-      ],
-      "rating": 0.6
+      "rating": 1.0
     }
   ],
   "child": {
     "id": "filho",
-    "title": "Serviço local rápido + Esperar o caixa maior",
-    "score": 52.3,
+    "title": "Pré-venda enxuta + Serviço local rápido",
+    "score": 55.04,
     "evidence": "FRACO",
-    "premise_frac": 0.2857,
+    "premise_frac": 0.4286,
     "divergence": {
-      "median": 52.3,
+      "median": 55.04,
       "spread": 4.8,
       "fatals": [],
       "veto": false,
@@ -160,24 +197,25 @@
     "judges": [
       {
         "judge": "juiz-a",
-        "total": 52.3,
+        "total": 55.04,
         "fatal": "",
         "note": "evidencia=FRACO"
       },
       {
         "judge": "juiz-b",
-        "total": 54.7,
+        "total": 57.44,
         "fatal": "",
         "note": "evidencia=FRACO"
       },
       {
         "judge": "juiz-c",
-        "total": 49.9,
+        "total": 52.64,
         "fatal": "",
         "note": "evidencia=FRACO"
       }
     ],
-    "beats_champion": false
+    "text": "Testar demanda com 30 pedidos [P] antes de produzir. Custo de teste 200 [B]. Margem alvo 60% [P]. Fechar 5 clientes [P] a 400 [B] no mês. Entrega em 7 dias [C]. Receita 2000 [C] com custo 300 [B]. Combinado com teste reversível.",
+    "beats_champion": true
   },
   "facts": [
     "3 candidatos, 3 juízes"
@@ -185,5 +223,5 @@
   "hypotheses": [
     "placar é hipótese até o resultado real pontuar"
   ],
-  "recommendation": "Serviço local rápido"
+  "recommendation": "Pré-venda enxuta + Serviço local rápido"
 }

@@ -180,11 +180,8 @@ def test_empire_demo_complete():
 def test_intel_feed_requires_source_and_strategies_dispute():
     from alchmist.intel import IntelFeed, generate_strategies
     feed = IntelFeed()
-    try:
-        feed.observe("demanda", "subiu 30%", source="")
-        raise AssertionError("sem fonte não entra")
-    except ValueError:
-        pass
+    sem = feed.observe("demanda", "subiu 30%", source="")
+    assert sem["seal"] == "HIPOTESE"  # entra rotulado, nunca como fato
     feed.observe("demanda", "busca subiu 30% [F:exemplo]",
                  source="fonte pública", source_content="relatório")
     out = generate_strategies(feed, "primeiros clientes")

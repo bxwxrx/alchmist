@@ -53,9 +53,11 @@ def cheap_features(c: Candidate) -> dict:
 
 def pareto_prune(candidates: list[Candidate]) -> list[Candidate]:
     """Fora quem é dominado em TODAS as frentes por outro candidato."""
-    ids = [c.id for c in candidates]
-    if len(set(ids)) != len(ids):
-        raise ValueError("candidatos com id duplicado: id precisa ser único")
+    seen: dict[str, int] = {}
+    for c in candidates:
+        seen[c.id] = seen.get(c.id, 0) + 1
+        if seen[c.id] > 1:
+            c.id = f"{c.id}#{seen[c.id]}"
     feats = {c.id: cheap_features(c) for c in candidates}
     kept = []
     for c in candidates:
@@ -89,31 +91,42 @@ _MUTATIONS = [
 
 def forge_variants(seed: Candidate, angles: list[str] | None = None) -> list[Candidate]:
     """Variantes determinísticas da semente, uma por ângulo de ataque."""
-    if angles is not None:
-        known = {m[0] for m in _MUTATIONS}
-        unknown = [a for a in angles if a not in known]
-        if unknown:
-            raise ValueError(f"ângulo desconhecido: {unknown} "
-                             f"(conhecidos: {sorted(known)})")
-    chosen = _MUTATIONS if angles is None else [
-        m for m in _MUTATIONS if m[0] in angles]
+    if angles is None:
+        chosen = _MUTATIONS
+    else:
+        known = dict(_MUTATIONS)
+        # Ângulo novo do dono entra como variante própria: lista de
+        # ângulos conhecidos é ponto de partida, não teto de criação.
+        chosen = [(a, known.get(
+            a, f" Versão {a}: ângulo novo, testar pequeno e medir."))
+            for a in angles]
     return [Candidate(f"{seed.id}-{name}", f"{seed.title} ({name})",
                       seed.text + suffix, seed.decision,
                       list(seed.attacks), list(seed.defenses))
             for name, suffix in chosen]
 
 
-def forge_pipeline(candidates: list[Candidate], judge_budget: int = 12) -> dict:
-    """Gerar -> deduplicar -> podar -> entregar só quem merece juiz."""
-    if judge_budget < 0:
+def forge_pipeline(candidates: list[Candidate],
+                   judge_budget: int | None = None) -> dict:
+    """Gerar -> deduplicar -> podar -> julgar.
+
+    Sem orçamento explícito, todos os não dominados vão ao juiz:
+    teto artificial de finalistas cortava ideia antes da prova.
+    Com orçamento, finalista é escolhido por força barata, não pela
+    ordem em que nasceu.
+    """
+    if judge_budget is not None and judge_budget < 0:
         raise ValueError("judge_budget não pode ser negativo")
-    ids = [c.id for c in candidates]
-    if len(set(ids)) != len(ids):
-        raise ValueError("candidatos com id duplicado: id precisa ser único")
     before = len(candidates)
     deduped = dedupe(candidates)
     pruned = pareto_prune(deduped)
-    finalists = pruned[:judge_budget]
+    if judge_budget is None:
+        finalists = pruned
+    else:
+        ranked = sorted(
+            pruned,
+            key=lambda c: -sum(cheap_features(c).values()))
+        finalists = ranked[:judge_budget]
     return {"generated": before, "after_dedupe": len(deduped),
             "after_pareto": len(pruned), "finalists": finalists,
             "judge_calls_saved": before - len(finalists),

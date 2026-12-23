@@ -58,7 +58,7 @@ Evidência é selo, não trava. Experimento sem prova roda rotulado
 
 ## Prova medida
 
-- **60 de 60 testes verdes.**
+- **69 de 69 testes verdes.**
 - Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
@@ -75,8 +75,8 @@ Requer Python 3.10 ou mais novo.
 # Pelo GitHub (Code > Download ZIP):
 unzip alchmist-main.zip
 cd alchmist-main
-# Pelo pacote de download alchmist-0.2.1.zip:
-# unzip alchmist-0.2.1.zip && cd alchmist
+# Pelo pacote de download alchmist-0.2.2.zip:
+# unzip alchmist-0.2.2.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo
@@ -99,7 +99,7 @@ out = run_arena("Qual frente testar primeiro?", [
     Candidate("a", "Teste pequeno", "30 pedidos [P], custo 200 [B]."),
     Candidate("b", "Serviço local", "5 clientes [P] a 400 [B], receita 2000 [C]."),
 ])
-print(out["champion"], out["label"])
+print(out["champion"]["id"], out["label"])
 ```
 
 Etiquetas de procedência: `[F:id]` fonte, `[B]` briefing, `[C]` conta

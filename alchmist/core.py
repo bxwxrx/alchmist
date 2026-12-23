@@ -44,14 +44,21 @@ class Verdict:
 
     @property
     def total(self) -> float:
+        # Critério não pontuado não zera o candidato: renormaliza sobre
+        # o que o juiz realmente julgou. Critério novo também entra,
+        # com peso médio, sem precisar reescrever a rubrica.
         total = 0.0
-        for k, w in RUBRIC.items():
-            v = self.scores.get(k, 0)
+        weight = 0.0
+        for k, v in self.scores.items():
             if not math.isfinite(v) or not 0 <= v <= 10:
                 raise ValueError(
                     f"score fora de 0..10 em {k}: {v} (juiz {self.judge})")
+            w = RUBRIC.get(k, 0.15)
             total += v * w
-        return round(total * 10, 2)
+            weight += w
+        if not weight:
+            return 0.0
+        return round(total / weight * 10, 2)
 
 
 # Um juiz é qualquer callable: (candidato, contexto) -> Verdict.
@@ -68,8 +75,9 @@ def heuristic_judge(name: str = "heuristica", bias: float = 0.0) -> Judge:
     def judge(c: Candidate, ctx: dict) -> Verdict:
         gate = evidence_gate(c.text)
         base = 5.0 + min(2.0, len(c.text) / 600) + bias
-        robust = base - (2.5 if gate["verdict"] == "DADO_FALTANTE" else
-                         1.0 if gate["verdict"] == "FRACO" else 0.0)
+        # Evidência é selo, não punição de score: DADO_FALTANTE rotula
+        # o experimento e o placar cobra depois, sem cortar a ideia.
+        robust = base
         robust += min(1.5, 0.5 * len(c.defenses)) - min(1.5, 0.4 * len(c.attacks))
         clamp = lambda v: max(0.0, min(10.0, round(v, 2)))
         return Verdict(name, {"impacto": clamp(base + 0.5),
@@ -101,8 +109,9 @@ def _panel(c: Candidate, judges: list[Judge], ctx: dict) -> dict:
     div = divergence(verdicts)
     gate = evidence_gate(c.text)
     score = div["median"]
-    if div["veto"]:
-        score = min(score, 40.0)  # fatal não zera a ideia, tira do pódio
+    # Ataque fatal de um juiz não capa o campeão: divergência fica
+    # explícita, risco rotulado e experimento decide. Só fatal de
+    # lei/segredo/dado pessoal vira veto de recomendação na saída.
     return {"id": c.id, "title": c.title, "score": round(score, 2),
             "evidence": gate["verdict"], "premise_frac": gate["premise_frac"],
             "divergence": div,
@@ -131,8 +140,8 @@ class Arena:
     def __init__(self, task: str, judges: list[Judge] | None = None,
                  ledger: Ledger | None = None, mode: str = "explore"):
         self.task = task
-        if judges is not None and not judges:
-            raise ValueError("arena sem juiz não julga: passe ao menos um")
+        # Sem juiz informado, painel padrão entra: falta de configuração
+        # não barra a exploração.
         if mode not in ("explore", "build", "execute"):
             raise ValueError(f"modo desconhecido: {mode}")
         self.judges = judges or [heuristic_judge("juiz-a"),
@@ -145,24 +154,30 @@ class Arena:
             attacker: Fighter | None = None,
             defender: Fighter | None = None,
             recombine: Callable[[Candidate, Candidate], Candidate] | None = None,
-            workers: int = 4) -> dict:
+            workers: int = 4, rounds: int = 2) -> dict:
         ctx = {"task": self.task, "mode": self.mode}
         # cópia: rodar a arena não muta o candidato do chamador
         candidates = [Candidate(c.id, c.title, c.text, c.decision,
                                 list(c.attacks), list(c.defenses))
                       for c in candidates]
-        ids = [c.id for c in candidates]
-        if len(set(ids)) != len(ids):
-            raise ValueError("candidatos com id duplicado: id precisa ser único")
-        # 1) ataque e defesa cruzados: cada um enfrenta o vizinho
-        #    (candidato único não ataca a si mesmo)
+        # Id duplicado não mata a rodada: renomeia com sufixo e segue.
+        seen: dict[str, int] = {}
+        for c in candidates:
+            seen[c.id] = seen.get(c.id, 0) + 1
+            if seen[c.id] > 1:
+                c.id = f"{c.id}#{seen[c.id]}"
+        # 1) ataque e defesa cruzados em rodadas: cada um enfrenta
+        #    vizinhos diferentes, não só um oponente.
         if (attacker or defender) and len(candidates) > 1:
-            for i, c in enumerate(candidates):
-                foe = candidates[(i + 1) % len(candidates)]
-                if attacker:
-                    c.attacks.append(attacker(foe, c, ctx))
-                if defender:
-                    c.defenses.append(defender(c, foe, ctx))
+            for r in range(max(1, rounds)):
+                for i, c in enumerate(candidates):
+                    foe = candidates[(i + 1 + r) % len(candidates)]
+                    if foe is c:
+                        continue
+                    if attacker:
+                        c.attacks.append(attacker(foe, c, ctx))
+                    if defender:
+                        c.defenses.append(defender(c, foe, ctx))
         # 2) painel em paralelo determinístico (ordem de saída fixa)
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             results = list(pool.map(lambda c: _panel(c, self.judges, ctx),
@@ -189,22 +204,35 @@ class Arena:
             kid_panel = _panel(kid, self.judges, ctx)
             child = {**kid_panel, "text": kid.text,
                      "beats_champion": kid_panel["score"] > champ["score"]}
-            if child["beats_champion"]:
-                champ = {**kid_panel, "text": kid.text, "rating": None}
-                results = [champ] + results
+            # Filho entra no ranking mesmo sem vencer o pai: ideia nova
+            # não é descartada por não nascer campeã.
+            results = sorted(results + [child],
+                             key=lambda r: (-r["score"], r["id"]))
+            champ = results[0]
         # 5) saída honesta
         label = "OK"
-        if champ and champ["divergence"]["veto"]:
-            label = "VETADO"  # campeão com ataque fatal não é recomendação
+        fatals = " ".join(champ["divergence"]["fatals"]).lower() \
+            if champ else ""
+        hard_fatal = any(w in fatals for w in
+                         ("lei", "ilegal", "crime", "segredo",
+                          "dado pessoal", "fraude"))
+        if champ and hard_fatal:
+            label = "VETADO"  # lei/segredo/dado pessoal: trilho real
+        elif champ and champ["divergence"]["veto"]:
+            label = "RISCO_FATAL"  # rotula e testa, não corta
         elif champ and champ["evidence"] == "DADO_FALTANTE":
             label = "DADO_FALTANTE"  # rotula, não bloqueia exploração
         out = {"task": self.task, "mode": self.mode, "label": label,
                "champion": champ, "ranking": results, "child": child,
                "facts": [f"{len(candidates)} candidatos, {len(self.judges)} juízes"],
                "hypotheses": ["placar é hipótese até o resultado real pontuar"],
-               "recommendation": (champ["title"] if champ and label != "VETADO"
-                                  else "nenhum: campeão vetado, corrigir antes"
-                                  if champ else "sem candidato")}
+               "recommendation": (
+                   champ["title"] + " (testar pequeno; risco fatal "
+                   "rotulado para resolver no experimento)"
+                   if champ and label == "RISCO_FATAL" else
+                   champ["title"] if champ and label != "VETADO" else
+                   "nenhum: campeão vetado por lei/segredo/dado pessoal"
+                   if champ else "sem candidato")}
         if self.ledger:
             self.ledger.append("arena_run", {
                 "task": self.task, "label": label,

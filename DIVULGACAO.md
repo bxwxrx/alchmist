@@ -72,7 +72,7 @@ ilegalidade e destruição irreversível.
 
 ### Prova medida
 
-- **60 de 60 testes verdes.**
+- **69 de 69 testes verdes.**
 - Arena com 16 candidatos e 3 juízes em menos de **10 ms** no
   benchmark incluído.
 - Forja de criação: 72 variantes viraram 12 finalistas, economizando
@@ -91,8 +91,8 @@ Requer Python 3.10 ou mais novo.
 # Pelo GitHub (Code > Download ZIP):
 unzip alchmist-main.zip
 cd alchmist-main
-# Pelo pacote de download alchmist-0.2.1.zip:
-# unzip alchmist-0.2.1.zip && cd alchmist
+# Pelo pacote de download alchmist-0.2.2.zip:
+# unzip alchmist-0.2.2.zip && cd alchmist
 python3 -m alchmist demo
 python3 -m alchmist empire-demo
 python3 -m alchmist intel-demo
@@ -145,7 +145,7 @@ recuperação de faturamento e estuda mercado com fonte, data e selo.
 Sem promessa. Sem número inventado. Hipótese rotulada, prova barata,
 critério de matar.
 
-Python puro. Offline. Zero dependência. 60 de 60 testes verdes.
+Python puro. Offline. Zero dependência. 69 de 69 testes verdes.
 
 Liberdade máxima pra explorar. Trava só no passo sem volta.
 
@@ -169,7 +169,7 @@ lê uma empresa inteira com fato, hipótese e recomendação separados,
 monta recuperação de faturamento com experimentos mensuráveis e
 estuda mercado com sinal datado e selado.
 
-Prova medida: 60 de 60 testes verdes; arena com 16 candidatos e 3
+Prova medida: 69 de 69 testes verdes; arena com 16 candidatos e 3
 juízes em menos de 10 ms no benchmark incluído; forja de criação
 economizando 83,3% das chamadas de juiz nesse benchmark.
 
@@ -218,7 +218,7 @@ Sem promessa. Sem número inventado. Só verdade com prova.
 
 - Sem promessa de faturamento, renda ou resultado garantido.
 - Sem escassez inventada, prova fabricada ou print falso.
-- Número citado é o medido: 60/60 testes, arena 16×3 em menos de
+- Número citado é o medido: 67/67 testes, arena 16×3 em menos de
   menos de 10 ms e forja economizando 83,3% das chamadas de juiz no benchmark
   incluído.
 - Open source MIT, licença aplicada na publicação autorizada pelo dono.

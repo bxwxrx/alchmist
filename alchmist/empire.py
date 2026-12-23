@@ -56,7 +56,7 @@ def _thesis_candidates(obs: dict) -> list[Candidate]:
 def create_from_zero(observation: dict, ledger=None) -> dict:
     """Da observação ao plano de ataque disputado na Arena."""
     candidates = _thesis_candidates(observation)
-    pipe = forge_pipeline(candidates, judge_budget=8)
+    pipe = forge_pipeline(candidates)
     arena = Arena(f"Criar do zero: {observation.get('pain', '')}",
                   ledger=ledger)
     result = arena.run(

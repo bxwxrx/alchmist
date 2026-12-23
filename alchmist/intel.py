@@ -29,14 +29,15 @@ class IntelFeed:
                 source_content: str = "") -> dict:
         if not isinstance(source, str) or not isinstance(text, str):
             raise ValueError("sinal precisa de texto e fonte em texto")
-        if kind not in SIGNAL_KINDS:
-            raise ValueError(f"tipo de sinal desconhecido: {kind}")
-        if not source.strip():
-            raise ValueError("sinal sem fonte não entra como fato")
+        # Tipo novo entra rotulado; sinal sem fonte entra como
+        # hipótese, nunca como fato. Lista de tipos é partida, não teto.
         if not text.strip():
             raise ValueError("sinal vazio não entra")
         seal = evidence_seal(text)["seal"]
-        if seal == "OURO" and not source_content:
+        if not source.strip():
+            seal = "HIPOTESE"
+            source = "sem fonte declarada"
+        elif seal == "OURO" and not source_content:
             # etiqueta [F:] escrita pelo autor não é fonte conferida:
             # OURO só com conteúdo pinado por hash
             seal = "PRATA"
@@ -57,6 +58,7 @@ class IntelFeed:
     def briefing(self) -> dict:
         fresh = self.fresh()
         stale = len(self.signals) - len(fresh)
+        stale_items = [s for s in self.signals if s not in fresh]
         by_kind: dict[str, int] = {}
         for s in fresh:
             by_kind[s["kind"]] = by_kind.get(s["kind"], 0) + 1
@@ -65,7 +67,10 @@ class IntelFeed:
                 "facts": [s["text"] for s in fresh
                           if s["seal"] in ("OURO", "PRATA")],
                 "hypotheses": [s["text"] for s in fresh
-                               if s["seal"] not in ("OURO", "PRATA")]}
+                               if s["seal"] not in ("OURO", "PRATA")],
+                "stale": [{"text": s["text"], "seal": s["seal"],
+                           "label": "velho: conferir antes de decidir"}
+                          for s in stale_items]}
 
 
 _STRATEGY_ANGLES = [
@@ -90,9 +95,9 @@ def generate_strategies(feed: IntelFeed, goal: str,
                        f"Base: {context} "
                        f"Resultado esperado é hipótese [P] até o placar pontuar.")
              for name, method in _STRATEGY_ANGLES]
-    variants = seeds + [v for s in seeds[:3]
+    variants = seeds + [v for s in seeds
                         for v in forge_variants(s, ["enxuto", "premium"])]
-    pipe = forge_pipeline(variants, judge_budget=8)
+    pipe = forge_pipeline(variants)
     result = Arena(f"Estratégia: {goal}", ledger=ledger).run(
         pipe["finalists"],
         attacker=lambda foe, c, ctx: f"{foe.id}: onde essa estratégia quebra?",

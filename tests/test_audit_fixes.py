@@ -49,10 +49,10 @@ def test_arena_vazia_nao_quebra():
     assert bradley_terry({}, {}) == {}
 
 
-def test_id_duplicado_recusado():
+def test_id_duplicado_renomeia_e_segue():
     cands = [Candidate("a", "Um", "x [B]"), Candidate("a", "Dois", "y [B]")]
-    with raises(ValueError):
-        Arena("t").run(cands)
+    out = Arena("t").run(cands)
+    assert {r["id"] for r in out["ranking"]} == {"a", "a#2"}
 
 
 def test_ledger_resolve_duplicado_nao_pontua_duas_vezes(tmp_path):

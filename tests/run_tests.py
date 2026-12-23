@@ -10,9 +10,10 @@ import test_alchmist as t
 import test_audit_fixes as f
 import test_engine as e
 import test_gold as g
+import test_sem_corte as sc
 
 passed = failed = 0
-for name, fn in sorted({**vars(t), **vars(g), **vars(e), **vars(f)}.items()):
+for name, fn in sorted({**vars(t), **vars(g), **vars(e), **vars(f), **vars(sc)}.items()):
     if not name.startswith("test_") or not callable(fn):
         continue
     try:

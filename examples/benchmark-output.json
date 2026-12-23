@@ -1,5 +1,5 @@
 {
-  "arena_16_candidates_3_judges_ms": 14.51,
+  "arena_16_candidates_3_judges_ms": 8.56,
   "forge_generated": 72,
   "forge_finalists": 12,
   "judge_calls_saved": 60,
@@ -7,7 +7,7 @@
   "pack_tokens_before": 3208,
   "pack_tokens_after": 16,
   "pack_reduction": 0.995,
-  "audit_package_ms": 92.44,
-  "audit_files": 44,
+  "audit_package_ms": 124.28,
+  "audit_files": 45,
   "audit_clean": true
 }

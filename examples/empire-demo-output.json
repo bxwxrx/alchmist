@@ -1,13 +1,13 @@
 {
   "from_zero": {
     "thesis": "Serviço primeiro, produto depois (premium) + Oferta direta do zero (premium)",
-    "seal": "HIPOTESE",
+    "seal": "DADO_FALTANTE",
     "pipeline": {
       "generated": 15,
       "after_dedupe": 15,
       "after_pareto": 12,
-      "judge_calls_saved": 7,
-      "saving_frac": 0.4667
+      "judge_calls_saved": 3,
+      "saving_frac": 0.2
     },
     "phases": [
       {
@@ -66,13 +66,13 @@
       {
         "where": "insumos",
         "share_of_revenue": 0.45,
-        "value": 18900.0,
+        "value": 6300.0,
         "read": "custo acima de 30% da receita: primeiro suspeito de vazamento"
       },
       {
         "where": "produto:combo_app",
         "share_of_revenue": 0.2857,
-        "value": 1800.0,
+        "value": 600.0,
         "read": "margem de produto abaixo de 20%: preço, custo ou mix errado"
       }
     ],

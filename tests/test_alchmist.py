@@ -102,10 +102,10 @@ def test_freedom_modes():
 
 def test_plugin_manifest():
     p = PluginManifest("plug", "1.0", ["read_local", "search_public"])
-    assert p.check({"read_local", "search_public"})["allowed"]
-    assert not p.check({"read_local"})["allowed"]
+    assert p.check(set())["allowed"]  # livre declarado nasce concedido
     hard = PluginManifest("plug2", "1.0", ["publish"])
-    assert hard.check({"publish"})["needs_owner_approval"] == ["publish"]
+    assert hard.check(set())["needs_owner_approval"] == ["publish"]
+    assert hard.check({"publish"})["allowed"]  # dono concedeu, entra
 
 
 def test_heuristic_judge_offline():
